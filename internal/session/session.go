@@ -58,6 +58,17 @@ func NewSessionStore(dir string) *SessionStore {
 	return &SessionStore{Dir: dir}
 }
 
+// sessionPath resolves a session ID to its file inside the store directory.
+// IDs arrive from callers (the MCP session_load argument, the load-session
+// CLI argument), so an ID carrying a path separator or a dot segment is
+// refused instead of naming a file outside the session directory.
+func (s *SessionStore) sessionPath(sessionID string) (string, error) {
+	if sessionID == "" || sessionID == "." || sessionID == ".." || strings.ContainsAny(sessionID, `/\`) {
+		return "", fmt.Errorf("invalid session id %q", sessionID)
+	}
+	return filepath.Join(s.Dir, sessionID+".json"), nil
+}
+
 // Save writes the session as a JSON file in the session directory.
 // It creates the directory if it doesn't exist and uses atomic write (temp + rename).
 // Returns the file path of the saved session.
@@ -71,7 +82,10 @@ func (s *SessionStore) Save(session StoredSession) (string, error) {
 		return "", fmt.Errorf("marshaling session %s: %w", session.SessionID, err)
 	}
 
-	target := filepath.Join(s.Dir, session.SessionID+".json")
+	target, err := s.sessionPath(session.SessionID)
+	if err != nil {
+		return "", err
+	}
 
 	tmp, err := os.CreateTemp(s.Dir, "session-*.tmp")
 	if err != nil {
@@ -100,7 +114,10 @@ func (s *SessionStore) Save(session StoredSession) (string, error) {
 // Load reads and deserializes a session from disk.
 // Returns ErrSessionNotFound if the session file does not exist.
 func (s *SessionStore) Load(sessionID string) (StoredSession, error) {
-	path := filepath.Join(s.Dir, sessionID+".json")
+	path, err := s.sessionPath(sessionID)
+	if err != nil {
+		return StoredSession{}, err
+	}
 
 	data, err := os.ReadFile(path)
 	if err != nil {
