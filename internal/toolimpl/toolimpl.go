@@ -406,7 +406,11 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 			}
 			return nil
 		}
-		matched, err := filepath.Match(pattern, d.Name())
+		rel, err := filepath.Rel(basePath, path)
+		if err != nil {
+			rel = d.Name()
+		}
+		matched, err := matchGlob(pattern, rel, d.Name())
 		if err != nil {
 			return nil
 		}
@@ -430,6 +434,53 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 		output += fmt.Sprintf("\n... and %d more files", len(matches)-200)
 	}
 	return ToolResult{Success: true, Output: output}
+}
+
+// matchGlob reports whether a walked file matches a GlobTool pattern.
+// A pattern with no slash (for example "*.go") is matched against the
+// file's base name, so it still finds files at any depth. A pattern that
+// includes a slash, including the documented "**/*.go" and "src/**/*.ts",
+// is matched against the slash-separated path relative to the search root.
+// "**" matches zero or more directories.
+func matchGlob(pattern, rel, name string) (bool, error) {
+	pattern = filepath.ToSlash(pattern)
+	if !strings.Contains(pattern, "/") {
+		return filepath.Match(pattern, name)
+	}
+	return matchPathGlob(pattern, filepath.ToSlash(rel))
+}
+
+func matchPathGlob(pattern, rel string) (bool, error) {
+	return matchPathGlobParts(strings.Split(pattern, "/"), strings.Split(rel, "/"))
+}
+
+func matchPathGlobParts(pat, name []string) (bool, error) {
+	for {
+		if len(pat) == 0 {
+			return len(name) == 0, nil
+		}
+		if pat[0] == "**" {
+			if len(pat) == 1 {
+				return true, nil
+			}
+			for i := 0; i <= len(name); i++ {
+				ok, err := matchPathGlobParts(pat[1:], name[i:])
+				if err != nil || ok {
+					return ok, err
+				}
+			}
+			return false, nil
+		}
+		if len(name) == 0 {
+			return false, nil
+		}
+		ok, err := filepath.Match(pat[0], name[0])
+		if err != nil || !ok {
+			return ok, err
+		}
+		pat = pat[1:]
+		name = name[1:]
+	}
 }
 
 // --- GrepTool ---
