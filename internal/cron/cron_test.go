@@ -30,7 +30,10 @@ func TestParseValid(t *testing.T) {
 }
 
 func TestParseInvalid(t *testing.T) {
-	bad := []string{"", "* *", "* * * * * *", "abc * * * *", "61 * * * *", "* 25 * * *"}
+	bad := []string{"", "* *", "* * * * * *", "abc * * * *", "61 * * * *", "* 25 * * *",
+		// A wildcard with trailing junk is not a wildcard: silently treating
+		// it as "*" schedules the task every minute instead of erroring.
+		"*foo * * * *", "** * * * *", "*5 * * * *", "*-5 * * * *", "0 9 * * *foo"}
 	for _, expr := range bad {
 		if _, err := Parse(expr); err == nil {
 			t.Errorf("Parse(%q) should fail", expr)
