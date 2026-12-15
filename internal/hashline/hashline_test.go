@@ -1,8 +1,13 @@
 package hashline
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
 func TestContentHash_Deterministic(t *testing.T) {
@@ -186,5 +191,29 @@ func TestAnnotateLines_RoundTrip(t *testing.T) {
 		if recomputed != embeddedHash {
 			t.Errorf("line %d: embedded hash %q != recomputed %q for content %q", i+1, embeddedHash, recomputed, content)
 		}
+	}
+}
+
+type recordingEditTool struct{ called bool }
+
+func (r *recordingEditTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
+	r.called = true
+	return toolimpl.ToolResult{Success: true, Output: "edited"}
+}
+
+func TestHashEditToolAcceptsHashRefsJSONString(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "main.go")
+	if err := os.WriteFile(path, []byte("package main\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	inner := &recordingEditTool{}
+	tool := &HashEditTool{Inner: inner}
+	refs := fmt.Sprintf(`[{"line_number":1,"hash":%q}]`, ContentHash("package main"))
+	result := tool.Execute(map[string]interface{}{"path": path, "hash_refs": refs})
+	if !result.Success {
+		t.Fatalf("edit with hash_refs JSON string failed: %s", result.Error)
+	}
+	if !inner.called {
+		t.Fatal("inner edit tool was not called")
 	}
 }
