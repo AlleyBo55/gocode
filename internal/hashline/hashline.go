@@ -39,8 +39,8 @@ func AnnotateLines(lines []string) string {
 
 // EditRef represents a line reference in an edit request.
 type EditRef struct {
-	LineNumber int    // 1-indexed
-	Hash       string // expected 2-char hash
+	LineNumber int    `json:"line_number"` // 1-indexed
+	Hash       string `json:"hash"`        // expected 2-char hash
 }
 
 // ValidateEdit checks that each referenced line's current content hash matches
