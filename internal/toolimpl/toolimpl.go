@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"os"
@@ -680,9 +681,13 @@ func (t *WebFetchTool) Execute(params map[string]interface{}) ToolResult {
 		return ToolResult{Success: false, Error: fmt.Sprintf("fetching URL: %v", err)}
 	}
 	defer resp.Body.Close()
-	body := make([]byte, 10240) // 10KB max
-	n, _ := resp.Body.Read(body)
-	return ToolResult{Success: true, Output: string(body[:n])}
+	// Read until EOF or the cap: a single Read may return only the first
+	// chunk the server flushed, truncating pages well under the cap.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 10240)) // 10KB max
+	if err != nil {
+		return ToolResult{Success: false, Error: fmt.Sprintf("reading response body: %v", err)}
+	}
+	return ToolResult{Success: true, Output: string(body)}
 }
 
 // --- WebSearchTool ---
