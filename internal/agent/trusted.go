@@ -184,7 +184,12 @@ func (f *trustFields) trustedBy(prefixes []string) bool {
 // neither is auto-trusted, except the redirections that only discard output
 // or join file descriptors.
 func commandTrusted(cmd string, prefixes []string) bool {
-	if strings.Contains(cmd, "`") || strings.Contains(cmd, "$(") {
+	// Process substitution ("<(cmd)", ">(cmd)") also runs a command the
+	// prefix does not describe. BashTool runs "sh -c", and where sh is bash
+	// in POSIX mode (macOS /bin/sh) it executes; dash rejects it, but the
+	// trust decision must not depend on which sh the host ships.
+	if strings.Contains(cmd, "`") || strings.Contains(cmd, "$(") ||
+		strings.Contains(cmd, "<(") || strings.Contains(cmd, ">(") {
 		return false
 	}
 	for _, seg := range splitShellCommands(cmd) {
