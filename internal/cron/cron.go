@@ -70,8 +70,14 @@ func expandField(field string, r fieldRange) ([]int, error) {
 		// */N or *
 		if strings.HasPrefix(part, "*") {
 			step := 1
-			if strings.Contains(part, "/") {
-				s, err := strconv.Atoi(strings.SplitN(part, "/", 2)[1])
+			if part != "*" {
+				// Anything else starting with "*" ("*foo", "**", "*-5") is a
+				// malformed field, not a wildcard: accepting it would
+				// silently schedule the task on every value of this field.
+				if !strings.HasPrefix(part, "*/") {
+					return nil, fmt.Errorf("invalid wildcard %q", part)
+				}
+				s, err := strconv.Atoi(strings.TrimPrefix(part, "*/"))
 				if err != nil || s < 1 {
 					return nil, fmt.Errorf("invalid step in %q", part)
 				}
