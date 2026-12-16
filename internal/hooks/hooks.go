@@ -67,6 +67,10 @@ func (r *ShellHookRunner) PreToolUse(toolName string, input map[string]interface
 	denied := false
 	escalate := false
 	var updatedInput map[string]interface{}
+	// current is the input the next hook sees: an earlier hook's
+	// updatedInput replaces it, so later hooks (and the inner runner) can
+	// preserve those changes instead of silently discarding them.
+	current := input
 
 	for _, h := range r.config.Hooks {
 		if !strings.EqualFold(h.Event, "PreToolUse") {
@@ -76,7 +80,7 @@ func (r *ShellHookRunner) PreToolUse(toolName string, input map[string]interface
 			continue
 		}
 
-		output, exitCode, err := r.executeHook(h, toolName, input, "", false)
+		output, exitCode, err := r.executeHook(h, toolName, current, "", false)
 		if err != nil {
 			messages = append(messages, fmt.Sprintf("[hook] error executing %s: %v", h.Command, err))
 			continue
@@ -125,12 +129,13 @@ func (r *ShellHookRunner) PreToolUse(toolName string, input map[string]interface
 			}
 			if output.UpdatedInput != nil {
 				updatedInput = output.UpdatedInput
+				current = output.UpdatedInput
 			}
 		}
 	}
 
 	// Delegate to inner hook runner
-	innerResult := r.inner.PreToolUse(toolName, input)
+	innerResult := r.inner.PreToolUse(toolName, current)
 	if innerResult.Denied {
 		denied = true
 	}
@@ -138,7 +143,7 @@ func (r *ShellHookRunner) PreToolUse(toolName string, input map[string]interface
 		escalate = true
 	}
 	messages = append(messages, innerResult.Messages...)
-	if innerResult.UpdatedInput != nil && updatedInput == nil {
+	if innerResult.UpdatedInput != nil {
 		updatedInput = innerResult.UpdatedInput
 	}
 
