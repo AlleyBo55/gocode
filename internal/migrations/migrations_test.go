@@ -172,3 +172,50 @@ func TestDefaultMigration_UpdateModelAliases(t *testing.T) {
 		t.Error("model alias should have been updated")
 	}
 }
+
+func TestDefaultMigration_RenameConfigPathsKeepsExistingDestination(t *testing.T) {
+	dir := t.TempDir()
+	// A current settings file already exists alongside the legacy one,
+	// e.g. the user configured the new layout before this migration ran.
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"model":"current"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"model":"legacy"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "skills"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "skills", "custom-prompts.json"), []byte(`{"prompts":"current"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "prompts.json"), []byte(`{"prompts":"legacy"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := migrateRenameConfigPaths(dir); err != nil {
+		t.Fatalf("migrateRenameConfigPaths: %v", err)
+	}
+
+	data, err := os.ReadFile(filepath.Join(dir, "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != `{"model":"current"}` {
+		t.Errorf("existing settings.json was overwritten by legacy config: %s", data)
+	}
+	data, err = os.ReadFile(filepath.Join(dir, "skills", "custom-prompts.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != `{"prompts":"current"}` {
+		t.Errorf("existing custom-prompts.json was overwritten by legacy prompts: %s", data)
+	}
+	// The legacy files stay put so nothing is lost.
+	if _, err := os.Stat(filepath.Join(dir, "config.json")); err != nil {
+		t.Errorf("legacy config.json should be left in place: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "prompts.json")); err != nil {
+		t.Errorf("legacy prompts.json should be left in place: %v", err)
+	}
+}
