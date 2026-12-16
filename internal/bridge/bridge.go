@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/frameguard"
 )
 
 // DefaultPort is the default WebSocket server port.
@@ -395,8 +397,11 @@ func readWSFrame(r io.Reader) ([]byte, error) {
 		}
 	}
 
-	payload := make([]byte, length)
-	if _, err := io.ReadFull(r, payload); err != nil {
+	// The length is client-declared: bound it before allocating, so a
+	// frame header alone cannot force a huge allocation (or, above the
+	// maximum int, panic in make).
+	payload, err := frameguard.ReadPayload(r, length)
+	if err != nil {
 		return nil, err
 	}
 

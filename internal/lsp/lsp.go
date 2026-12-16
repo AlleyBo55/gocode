@@ -10,10 +10,11 @@ import (
 	"net/url"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/AlleyBo55/gocode/internal/frameguard"
 )
 
 // ---------------------------------------------------------------------------
@@ -264,14 +265,11 @@ func (c *Client) readLoop() {
 			if line == "" {
 				break // end of headers
 			}
-			if strings.HasPrefix(line, "Content-Length:") {
-				val := strings.TrimSpace(strings.TrimPrefix(line, "Content-Length:"))
-				n, err := strconv.Atoi(val)
-				if err != nil {
-					c.readErr <- fmt.Errorf("invalid Content-Length %q: %w", val, err)
-					c.drainPending()
-					return
-				}
+			if n, ok, err := frameguard.ParseContentLength(line); err != nil {
+				c.readErr <- err
+				c.drainPending()
+				return
+			} else if ok {
 				contentLength = n
 			}
 		}
@@ -280,8 +278,8 @@ func (c *Client) readLoop() {
 			continue
 		}
 
-		body := make([]byte, contentLength)
-		if _, err := io.ReadFull(c.reader, body); err != nil {
+		body, err := frameguard.ReadPayload(c.reader, uint64(contentLength))
+		if err != nil {
 			c.readErr <- fmt.Errorf("read body: %w", err)
 			c.drainPending()
 			return
