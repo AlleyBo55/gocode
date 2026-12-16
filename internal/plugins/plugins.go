@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/pathguard"
 )
 
 // Plugin represents an installable plugin.
@@ -109,9 +111,15 @@ func (pm *PluginManager) Get(name string) (Plugin, bool) {
 	return Plugin{}, false
 }
 
-// Install writes a plugin.json into the plugins directory.
+// Install writes a plugin.json into the plugins directory. The name comes
+// from the plugin.json being installed, so it must be a single path
+// component: a name like "../../x" would otherwise write outside the
+// plugins directory.
 func (pm *PluginManager) Install(name string, plugin Plugin) error {
-	dir := filepath.Join(pm.dir, name)
+	dir, err := pathguard.Join(pm.dir, name)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating plugin dir: %w", err)
 	}
@@ -122,9 +130,15 @@ func (pm *PluginManager) Install(name string, plugin Plugin) error {
 	return os.WriteFile(filepath.Join(dir, "plugin.json"), data, 0o644)
 }
 
-// Uninstall removes a plugin directory.
+// Uninstall removes a plugin directory. The name must be a single path
+// component: "" or "." would remove the whole plugins directory, ".." its
+// parent, and "../.." the project root.
 func (pm *PluginManager) Uninstall(name string) error {
-	return os.RemoveAll(filepath.Join(pm.dir, name))
+	dir, err := pathguard.Join(pm.dir, name)
+	if err != nil {
+		return err
+	}
+	return os.RemoveAll(dir)
 }
 
 // matchGlob checks if a tool name matches a glob pattern.

@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/pathguard"
 )
 
 // Scope defines memory visibility.
@@ -72,9 +74,16 @@ func (s *Store) dirForScope(scope Scope) string {
 	}
 }
 
-// Save persists a memory entry as a JSON file named by ID.
+// Save persists a memory entry as a JSON file named by ID. The ID is read
+// back from stored entry files (see Age), so it must be a single path
+// component: an ID like "../escape" would otherwise write outside the
+// memory directory.
 func (s *Store) Save(entry MemoryEntry) error {
 	dir := s.dirForScope(entry.Scope)
+	base, err := pathguard.Join(dir, entry.ID)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating memory dir: %w", err)
 	}
@@ -82,8 +91,7 @@ func (s *Store) Save(entry MemoryEntry) error {
 	if err != nil {
 		return fmt.Errorf("marshaling memory entry: %w", err)
 	}
-	path := filepath.Join(dir, entry.ID+".json")
-	return os.WriteFile(path, data, 0o644)
+	return os.WriteFile(base+".json", data, 0o644)
 }
 
 // Load reads all memories from a scope directory.
