@@ -217,3 +217,34 @@ func TestHashEditToolAcceptsHashRefsJSONString(t *testing.T) {
 		t.Fatal("inner edit tool was not called")
 	}
 }
+
+type stubReadTool struct{ output string }
+
+func (s stubReadTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
+	return toolimpl.ToolResult{Success: true, Output: s.output}
+}
+
+// The paging footer FileReadTool appends to a capped read is not a file line:
+// it must pass through unannotated instead of getting an invented line number
+// and hash that a later hash edit could point at.
+func TestHashReadToolDoesNotAnnotatePagingFooter(t *testing.T) {
+	footer := "[gocode: file has 3000 lines; showing 1-2000. Pass start_line=2001 to continue, or start_line and end_line for a specific range.]"
+	tool := &HashReadTool{Inner: stubReadTool{output: "1: package main\n2: \n\n" + footer + "\n"}}
+	result := tool.Execute(map[string]interface{}{"path": "main.go"})
+	if !result.Success {
+		t.Fatalf("read failed: %s", result.Error)
+	}
+	lines := strings.Split(strings.TrimSuffix(result.Output, "\n"), "\n")
+	if len(lines) != 4 {
+		t.Fatalf("got %d lines %q, want 4", len(lines), result.Output)
+	}
+	if !strings.HasPrefix(lines[0], "1#") || !strings.HasSuffix(lines[0], "| package main") {
+		t.Errorf("first line = %q, want hash-annotated file line", lines[0])
+	}
+	if lines[2] != "" {
+		t.Errorf("blank separator = %q, want it passed through empty", lines[2])
+	}
+	if lines[3] != footer {
+		t.Errorf("footer = %q, want it passed through unannotated", lines[3])
+	}
+}
