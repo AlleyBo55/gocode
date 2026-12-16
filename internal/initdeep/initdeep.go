@@ -7,6 +7,7 @@ package initdeep
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -211,35 +212,107 @@ func loadGitignore(path string) []string {
 	return patterns
 }
 
-// isGitignored checks whether a relative path matches any of the gitignore
-// patterns. This is a simplified matcher that handles common cases:
-// directory patterns (ending with /), wildcard patterns, and exact prefixes.
+// isGitignored checks whether a relative directory path is ignored by the
+// .gitignore patterns, following gitignore(5) for the forms a root
+// .gitignore commonly uses. Patterns are evaluated in order and the last
+// matching pattern decides, so a later "!" negation re-includes what an
+// earlier pattern ignored. A pattern with a slash at the beginning or in
+// the middle is anchored to the .gitignore's directory; a pattern without
+// a slash matches a path component at any depth. "**" as a whole segment
+// matches zero or more directories (a trailing "/**" matches everything
+// inside the directory, not the directory itself), while "*" and "?" do
+// not cross a separator. A leading "\!" or "\#" names a literal "!" or "#"
+// instead of a negation or comment. A directory below an ignored directory
+// is itself ignored. This function is only called for directories, so a
+// trailing "/" (directory-only) needs no separate handling.
 func isGitignored(relPath string, patterns []string) bool {
-	// Normalise to forward slashes for matching.
 	relPath = filepath.ToSlash(relPath)
+	parts := strings.Split(relPath, "/")
 
+	ignored := false
 	for _, pattern := range patterns {
 		pattern = strings.TrimSpace(pattern)
 		if pattern == "" {
 			continue
 		}
 
-		// Strip trailing slash for directory-only patterns — we only
-		// call this function for directories anyway.
-		cleanPattern := strings.TrimSuffix(pattern, "/")
+		negated := false
+		switch {
+		case strings.HasPrefix(pattern, `\!`), strings.HasPrefix(pattern, `\#`):
+			pattern = pattern[1:]
+		case strings.HasPrefix(pattern, "#"):
+			continue
+		case strings.HasPrefix(pattern, "!"):
+			negated = true
+			pattern = pattern[1:]
+		}
 
-		// Check if any path component matches the pattern exactly.
-		parts := strings.Split(relPath, "/")
+		pattern = strings.TrimSuffix(pattern, "/")
+		if pattern == "" {
+			continue
+		}
+
+		// A slash anywhere but at the end anchors the pattern to the
+		// root; the leading slash itself is not part of the match.
+		anchored := strings.Contains(pattern, "/")
+		pattern = strings.TrimPrefix(pattern, "/")
+
+		if matchGitignorePattern(pattern, parts, anchored) {
+			ignored = !negated
+		}
+	}
+	return ignored
+}
+
+// matchGitignorePattern reports whether one (non-negated) pattern matches
+// the directory named by parts, or an ancestor of it — a directory under
+// an ignored directory is ignored too.
+func matchGitignorePattern(pattern string, parts []string, anchored bool) bool {
+	if !anchored {
 		for _, part := range parts {
-			if matched, _ := filepath.Match(cleanPattern, part); matched {
+			if matched, _ := path.Match(pattern, part); matched {
 				return true
 			}
 		}
-
-		// Also check the full relative path against the pattern.
-		if matched, _ := filepath.Match(cleanPattern, relPath); matched {
+		return false
+	}
+	segments := strings.Split(pattern, "/")
+	for end := 1; end <= len(parts); end++ {
+		if matchGitignoreSegments(segments, parts[:end]) {
 			return true
 		}
 	}
 	return false
+}
+
+// matchGitignoreSegments matches pattern segments against path segments.
+// "**" as a whole segment matches zero or more directories, except as the
+// final segment, where it must consume at least one: "src/**" ignores
+// everything inside src, not src itself. Other segments match with
+// path.Match, so "*" does not cross a separator.
+func matchGitignoreSegments(pattern, parts []string) bool {
+	for {
+		if len(pattern) == 0 {
+			return len(parts) == 0
+		}
+		if pattern[0] == "**" {
+			if len(pattern) == 1 {
+				return len(parts) > 0
+			}
+			for i := 0; i <= len(parts); i++ {
+				if matchGitignoreSegments(pattern[1:], parts[i:]) {
+					return true
+				}
+			}
+			return false
+		}
+		if len(parts) == 0 {
+			return false
+		}
+		if matched, _ := path.Match(pattern[0], parts[0]); !matched {
+			return false
+		}
+		pattern = pattern[1:]
+		parts = parts[1:]
+	}
 }
