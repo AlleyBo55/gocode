@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 )
 
 // Config holds the API server configuration.
@@ -42,12 +43,15 @@ func NewHandler(cfg Config, chatFn func(msg string) (string, error), statusFn fu
 		}
 		validate := authValidator[0]
 		return func(w http.ResponseWriter, r *http.Request) {
-			auth := r.Header.Get("Authorization")
-			if auth == "" || len(auth) < 8 || auth[:7] != "Bearer " {
+			// RFC 7235: the auth scheme is case-insensitive; RFC 6750
+			// allows 1*SP between the scheme and the token.
+			scheme, token, found := strings.Cut(r.Header.Get("Authorization"), " ")
+			token = strings.TrimLeft(token, " ")
+			if !found || !strings.EqualFold(scheme, "Bearer") || token == "" {
 				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 				return
 			}
-			if !validate(auth[7:]) {
+			if !validate(token) {
 				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 				return
 			}
