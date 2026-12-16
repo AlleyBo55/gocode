@@ -3,8 +3,9 @@ package kiro
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/pathguard"
 )
 
 // SteeringConfig holds configuration for generating a steering file.
@@ -17,6 +18,13 @@ type SteeringConfig struct {
 // GenerateSteeringFile creates a Kiro-compatible steering Markdown file
 // from the given config and writes it to the specified directory.
 func GenerateSteeringFile(dir, name string, config SteeringConfig) (string, error) {
+	// The name must be a single path component, so a name like "../escape"
+	// cannot write the steering file outside dir.
+	base, err := pathguard.Join(dir, name)
+	if err != nil {
+		return "", err
+	}
+	path := base + ".md"
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("creating steering directory: %w", err)
 	}
@@ -36,7 +44,6 @@ func GenerateSteeringFile(dir, name string, config SteeringConfig) (string, erro
 		b.WriteString(fmt.Sprintf("## %s\n\n%s\n\n", title, content))
 	}
 
-	path := filepath.Join(dir, name+".md")
 	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
 		return "", fmt.Errorf("writing steering file: %w", err)
 	}
