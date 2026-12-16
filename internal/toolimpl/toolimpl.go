@@ -681,13 +681,22 @@ func (t *WebFetchTool) Execute(params map[string]interface{}) ToolResult {
 		return ToolResult{Success: false, Error: fmt.Sprintf("fetching URL: %v", err)}
 	}
 	defer resp.Body.Close()
-	// Read until EOF or the cap: a single Read may return only the first
-	// chunk the server flushed, truncating pages well under the cap.
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 10240)) // 10KB max
+	body, err := readBodyCapped(resp.Body, 10240) // 10KB max
 	if err != nil {
 		return ToolResult{Success: false, Error: fmt.Sprintf("reading response body: %v", err)}
 	}
 	return ToolResult{Success: true, Output: string(body)}
+}
+
+// readBodyCapped reads a response body until EOF or limit bytes, whichever
+// comes first. A body is a stream: a single Read may return only the first
+// chunk the server flushed, even when the whole payload is well under the
+// cap, so every caller that needs the complete payload must keep reading.
+// WebFetch already read this way; the web-search sources below each did one
+// Read into a fixed buffer and handed the fragment to json.Unmarshal, which
+// failed on the truncated JSON and silently dropped that source's results.
+func readBodyCapped(body io.Reader, limit int64) ([]byte, error) {
+	return io.ReadAll(io.LimitReader(body, limit))
 }
 
 // --- WebSearchTool ---
@@ -774,8 +783,7 @@ func searchWikipedia(ctx context.Context, query string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	body := make([]byte, 32768)
-	n, _ := resp.Body.Read(body)
+	body, _ := readBodyCapped(resp.Body, 32768)
 
 	var sr struct {
 		Query struct {
@@ -785,7 +793,7 @@ func searchWikipedia(ctx context.Context, query string) (string, error) {
 			} `json:"search"`
 		} `json:"query"`
 	}
-	if err := json.Unmarshal(body[:n], &sr); err != nil || len(sr.Query.Search) == 0 {
+	if err := json.Unmarshal(body, &sr); err != nil || len(sr.Query.Search) == 0 {
 		return "", fmt.Errorf("no results")
 	}
 
@@ -824,14 +832,13 @@ func searchWikipedia(ctx context.Context, query string) (string, error) {
 		sumReq, _ := http.NewRequestWithContext(ctx, "GET", sumURL, nil)
 		sumReq.Header.Set("User-Agent", "gocode/1.0 (https://github.com/AlleyBo55/gocode)")
 		if sumResp, err := http.DefaultClient.Do(sumReq); err == nil {
-			sumBody := make([]byte, 32768)
-			sn, _ := sumResp.Body.Read(sumBody)
+			sumBody, _ := readBodyCapped(sumResp.Body, 32768)
 			sumResp.Body.Close()
 			var summary struct {
 				Title   string `json:"title"`
 				Extract string `json:"extract"`
 			}
-			if json.Unmarshal(sumBody[:sn], &summary) == nil && summary.Extract != "" {
+			if json.Unmarshal(sumBody, &summary) == nil && summary.Extract != "" {
 				result.WriteString(fmt.Sprintf("%s\n%s\nhttps://en.wikipedia.org/wiki/%s\n", summary.Title, summary.Extract, title))
 			}
 		}
@@ -872,8 +879,7 @@ func fetchWikiInfobox(ctx context.Context, title string) string {
 	}
 	defer resp.Body.Close()
 
-	body := make([]byte, 65536)
-	n, _ := resp.Body.Read(body)
+	body, _ := readBodyCapped(resp.Body, 65536)
 
 	var wr struct {
 		Query struct {
@@ -888,7 +894,7 @@ func fetchWikiInfobox(ctx context.Context, title string) string {
 			} `json:"pages"`
 		} `json:"query"`
 	}
-	if json.Unmarshal(body[:n], &wr) != nil {
+	if json.Unmarshal(body, &wr) != nil {
 		return ""
 	}
 
@@ -948,8 +954,7 @@ func searchGitHub(ctx context.Context, query string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	body := make([]byte, 32768)
-	n, _ := resp.Body.Read(body)
+	body, _ := readBodyCapped(resp.Body, 32768)
 
 	var gr struct {
 		TotalCount int `json:"total_count"`
@@ -961,7 +966,7 @@ func searchGitHub(ctx context.Context, query string) (string, error) {
 			Language    string `json:"language"`
 		} `json:"items"`
 	}
-	if err := json.Unmarshal(body[:n], &gr); err != nil || len(gr.Items) == 0 {
+	if err := json.Unmarshal(body, &gr); err != nil || len(gr.Items) == 0 {
 		return "", fmt.Errorf("no results")
 	}
 
@@ -992,8 +997,7 @@ func searchReddit(ctx context.Context, query string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	body := make([]byte, 32768)
-	n, _ := resp.Body.Read(body)
+	body, _ := readBodyCapped(resp.Body, 32768)
 
 	var rr struct {
 		Data struct {
@@ -1009,7 +1013,7 @@ func searchReddit(ctx context.Context, query string) (string, error) {
 			} `json:"children"`
 		} `json:"data"`
 	}
-	if err := json.Unmarshal(body[:n], &rr); err != nil || len(rr.Data.Children) == 0 {
+	if err := json.Unmarshal(body, &rr); err != nil || len(rr.Data.Children) == 0 {
 		return "", fmt.Errorf("no results")
 	}
 
@@ -1041,8 +1045,7 @@ func searchHackerNews(ctx context.Context, query string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	body := make([]byte, 32768)
-	n, _ := resp.Body.Read(body)
+	body, _ := readBodyCapped(resp.Body, 32768)
 
 	var hn struct {
 		Hits []struct {
@@ -1053,7 +1056,7 @@ func searchHackerNews(ctx context.Context, query string) (string, error) {
 			ObjectID string `json:"objectID"`
 		} `json:"hits"`
 	}
-	if err := json.Unmarshal(body[:n], &hn); err != nil || len(hn.Hits) == 0 {
+	if err := json.Unmarshal(body, &hn); err != nil || len(hn.Hits) == 0 {
 		return "", fmt.Errorf("no results")
 	}
 
@@ -1082,8 +1085,7 @@ func searchStackExchange(ctx context.Context, query string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	body := make([]byte, 32768)
-	n, _ := resp.Body.Read(body)
+	body, _ := readBodyCapped(resp.Body, 32768)
 
 	var se struct {
 		Items []struct {
@@ -1094,7 +1096,7 @@ func searchStackExchange(ctx context.Context, query string) (string, error) {
 			IsAnswered bool `json:"is_answered"`
 		} `json:"items"`
 	}
-	if err := json.Unmarshal(body[:n], &se); err != nil || len(se.Items) == 0 {
+	if err := json.Unmarshal(body, &se); err != nil || len(se.Items) == 0 {
 		return "", fmt.Errorf("no results")
 	}
 
