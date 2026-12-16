@@ -45,7 +45,7 @@ func (p *AnthropicProvider) Kind() ProviderKind { return ProviderAnthropic }
 // SendMessage sends a non-streaming request to the Anthropic API.
 func (p *AnthropicProvider) SendMessage(ctx context.Context, req apitypes.MessageRequest) (*apitypes.MessageResponse, error) {
 	req.Stream = false
-	resp, err := p.sendWithRetry(ctx, req)
+	resp, err := sendWithRetry(ctx, p.Retry, func() (*http.Response, error) { return p.sendRaw(ctx, req) })
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +65,7 @@ func (p *AnthropicProvider) SendMessage(ctx context.Context, req apitypes.Messag
 // StreamMessage sends a streaming request and returns a channel of StreamEvents.
 func (p *AnthropicProvider) StreamMessage(ctx context.Context, req apitypes.MessageRequest) (<-chan apitypes.StreamEvent, error) {
 	req.Stream = true
-	resp, err := p.sendWithRetry(ctx, req)
+	resp, err := sendWithRetry(ctx, p.Retry, func() (*http.Response, error) { return p.sendRaw(ctx, req) })
 	if err != nil {
 		return nil, err
 	}
@@ -108,42 +108,6 @@ func (p *AnthropicProvider) StreamMessage(ctx context.Context, req apitypes.Mess
 		}
 	}()
 	return ch, nil
-}
-
-func (p *AnthropicProvider) sendWithRetry(ctx context.Context, req apitypes.MessageRequest) (*http.Response, error) {
-	var lastErr error
-	for attempt := 1; attempt <= p.Retry.MaxRetries+1; attempt++ {
-		resp, err := p.sendRaw(ctx, req)
-		if err != nil {
-			if attempt <= p.Retry.MaxRetries {
-				lastErr = err
-				backoff, bErr := p.Retry.BackoffForAttempt(attempt)
-				if bErr != nil {
-					return nil, bErr
-				}
-				time.Sleep(backoff)
-				continue
-			}
-			return nil, apitypes.NewRetriesExhausted(attempt, err)
-		}
-		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			return resp, nil
-		}
-		apiErr := readApiError(resp)
-		if !apiErr.Retryable || attempt > p.Retry.MaxRetries {
-			if attempt > p.Retry.MaxRetries && apiErr.Retryable {
-				return nil, apitypes.NewRetriesExhausted(attempt, apiErr)
-			}
-			return nil, apiErr
-		}
-		lastErr = apiErr
-		backoff, bErr := p.Retry.BackoffForAttempt(attempt)
-		if bErr != nil {
-			return nil, bErr
-		}
-		time.Sleep(backoff)
-	}
-	return nil, apitypes.NewRetriesExhausted(p.Retry.MaxRetries+1, lastErr)
 }
 
 func (p *AnthropicProvider) sendRaw(ctx context.Context, req apitypes.MessageRequest) (*http.Response, error) {

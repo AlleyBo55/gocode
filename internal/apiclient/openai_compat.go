@@ -59,7 +59,7 @@ func (p *OpenAiCompatProvider) Kind() ProviderKind {
 // SendMessage sends a non-streaming request, translating to/from OpenAI format.
 func (p *OpenAiCompatProvider) SendMessage(ctx context.Context, req apitypes.MessageRequest) (*apitypes.MessageResponse, error) {
 	req.Stream = false
-	resp, err := p.sendWithRetry(ctx, req)
+	resp, err := sendWithRetry(ctx, p.Retry, func() (*http.Response, error) { return p.sendRaw(ctx, req) })
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (p *OpenAiCompatProvider) SendMessage(ctx context.Context, req apitypes.Mes
 // StreamMessage sends a streaming request, translating OpenAI chunks to unified StreamEvents.
 func (p *OpenAiCompatProvider) StreamMessage(ctx context.Context, req apitypes.MessageRequest) (<-chan apitypes.StreamEvent, error) {
 	req.Stream = true
-	resp, err := p.sendWithRetry(ctx, req)
+	resp, err := sendWithRetry(ctx, p.Retry, func() (*http.Response, error) { return p.sendRaw(ctx, req) })
 	if err != nil {
 		return nil, err
 	}
@@ -120,36 +120,6 @@ func (p *OpenAiCompatProvider) StreamMessage(ctx context.Context, req apitypes.M
 		}
 	}()
 	return ch, nil
-}
-
-func (p *OpenAiCompatProvider) sendWithRetry(ctx context.Context, req apitypes.MessageRequest) (*http.Response, error) {
-	var lastErr error
-	for attempt := 1; attempt <= p.Retry.MaxRetries+1; attempt++ {
-		resp, err := p.sendRaw(ctx, req)
-		if err != nil {
-			if attempt <= p.Retry.MaxRetries {
-				lastErr = err
-				backoff, _ := p.Retry.BackoffForAttempt(attempt)
-				time.Sleep(backoff)
-				continue
-			}
-			return nil, apitypes.NewRetriesExhausted(attempt, err)
-		}
-		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			return resp, nil
-		}
-		apiErr := readApiError(resp)
-		if !apiErr.Retryable || attempt > p.Retry.MaxRetries {
-			if attempt > p.Retry.MaxRetries && apiErr.Retryable {
-				return nil, apitypes.NewRetriesExhausted(attempt, apiErr)
-			}
-			return nil, apiErr
-		}
-		lastErr = apiErr
-		backoff, _ := p.Retry.BackoffForAttempt(attempt)
-		time.Sleep(backoff)
-	}
-	return nil, apitypes.NewRetriesExhausted(p.Retry.MaxRetries+1, lastErr)
 }
 
 func (p *OpenAiCompatProvider) sendRaw(ctx context.Context, req apitypes.MessageRequest) (*http.Response, error) {
