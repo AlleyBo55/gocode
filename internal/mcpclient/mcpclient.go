@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/peerwait"
 )
 
 // --- JSON-RPC types (local to avoid circular imports with internal/mcp) ---
@@ -121,6 +122,14 @@ const framingContentLength = "content-length"
 // server can answer.
 const handshakeTimeout = 30 * time.Second
 
+// callTimeout bounds one request/response round trip after the handshake.
+// handshakeTimeout only covers startup; without this, a server that wedges
+// mid-session hung tools/call — and, because send holds sc.mu while it
+// reads, every later call and close — forever. Two minutes matches the
+// bridge permission wait and leaves room for slow tools. A var so tests
+// can shrink it.
+var callTimeout = 2 * time.Minute
+
 // --- Server connection ---
 
 // ServerConn represents a live connection to an external MCP server.
@@ -129,6 +138,10 @@ type ServerConn struct {
 	cmd    *exec.Cmd
 	stdin  io.WriteCloser
 	stdout *bufio.Reader
+	// stdoutPipe is our end of the server's stdout pipe, kept so a timed-out
+	// call can close it and unblock the reader goroutine (closing also covers
+	// children such as npx's node process that keep the pipe open).
+	stdoutPipe io.Closer
 	nextID int64
 	tools  []apitypes.ToolDef
 	mu     sync.Mutex
@@ -208,9 +221,50 @@ func (sc *ServerConn) readMessage() ([]byte, error) {
 	return respBody, nil
 }
 
-// send writes a JSON-RPC request and reads the response, framed per the
-// server's transport (Content-Length by default, ndjson when configured).
+// send writes a JSON-RPC request and reads the response, bounded by
+// callTimeout. The round trip itself runs in a goroutine because the read
+// is a blocking pipe read with no deadline of its own; on timeout the
+// server is force-closed (the same kill-and-close-stdout unblock the
+// handshake path uses), which makes the goroutine's read fail and release
+// sc.mu instead of leaking it.
 func (sc *ServerConn) send(method string, params interface{}) (*jsonRPCResponse, error) {
+	type sendResult struct {
+		resp *jsonRPCResponse
+		err  error
+	}
+	done := make(chan sendResult, 1)
+	go func() {
+		resp, err := sc.sendLocked(method, params)
+		done <- sendResult{resp, err}
+	}()
+	r, _, err := peerwait.Wait(done, callTimeout)
+	if err != nil {
+		sc.forceClose()
+		return nil, fmt.Errorf("server %q: no response to %s within %s", sc.def.Name, method, callTimeout)
+	}
+	return r.resp, r.err
+}
+
+// forceClose terminates the server process and closes our ends of its
+// pipes without acquiring sc.mu, which a wedged sendLocked goroutine may
+// be holding while blocked on a read. Closing stdout is what unblocks
+// that read; monitorServer reaps the process.
+func (sc *ServerConn) forceClose() {
+	if sc.cmd != nil && sc.cmd.Process != nil {
+		_ = sc.cmd.Process.Kill()
+	}
+	if sc.stdoutPipe != nil {
+		_ = sc.stdoutPipe.Close()
+	}
+	if sc.stdin != nil {
+		_ = sc.stdin.Close()
+	}
+}
+
+// sendLocked is the synchronous round trip behind send, framed per the
+// server's transport (Content-Length by default, ndjson when configured).
+// It holds sc.mu for the whole exchange, so requests never interleave.
+func (sc *ServerConn) sendLocked(method string, params interface{}) (*jsonRPCResponse, error) {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
 
@@ -396,11 +450,12 @@ func (m *Manager) connectServer(def ServerDef) error {
 	}
 
 	sc := &ServerConn{
-		def:    def,
-		cmd:    cmd,
-		stdin:  stdinPipe,
-		stdout: bufio.NewReaderSize(stdoutPipe, 1024*1024),
-		alive:  true,
+		def:        def,
+		cmd:        cmd,
+		stdin:      stdinPipe,
+		stdout:     bufio.NewReaderSize(stdoutPipe, 1024*1024),
+		stdoutPipe: stdoutPipe,
+		alive:      true,
 	}
 
 	// Monitor for unexpected exit
