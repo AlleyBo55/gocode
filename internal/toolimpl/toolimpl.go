@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -701,7 +702,6 @@ func (t *WebSearchTool) Execute(params map[string]interface{}) ToolResult {
 		return ToolResult{Success: false, Error: "missing required param: query. You MUST provide a search query string. Example: {\"query\": \"president of Indonesia 2024\"}"}
 	}
 
-	encodedQuery := strings.ReplaceAll(query, " ", "+")
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 	defer cancel()
 
@@ -715,31 +715,31 @@ func (t *WebSearchTool) Execute(params map[string]interface{}) ToolResult {
 
 	// Wikipedia search + summary
 	go func() {
-		content, err := searchWikipedia(ctx, encodedQuery)
+		content, err := searchWikipedia(ctx, query)
 		ch <- sourceResult{"Wikipedia", content, err}
 	}()
 
 	// GitHub search
 	go func() {
-		content, err := searchGitHub(ctx, encodedQuery)
+		content, err := searchGitHub(ctx, query)
 		ch <- sourceResult{"GitHub", content, err}
 	}()
 
 	// Reddit search
 	go func() {
-		content, err := searchReddit(ctx, encodedQuery)
+		content, err := searchReddit(ctx, query)
 		ch <- sourceResult{"Reddit", content, err}
 	}()
 
 	// Hacker News search
 	go func() {
-		content, err := searchHackerNews(ctx, encodedQuery)
+		content, err := searchHackerNews(ctx, query)
 		ch <- sourceResult{"Hacker News", content, err}
 	}()
 
 	// StackExchange search
 	go func() {
-		content, err := searchStackExchange(ctx, encodedQuery)
+		content, err := searchStackExchange(ctx, query)
 		ch <- sourceResult{"StackOverflow", content, err}
 	}()
 
@@ -760,8 +760,44 @@ func (t *WebSearchTool) Execute(params map[string]interface{}) ToolResult {
 	return ToolResult{Success: true, Output: result}
 }
 
+// Web-search URL builders. Every user-supplied value is escaped for the
+// position it occupies: url.QueryEscape inside a query string, url.PathEscape
+// inside a path segment. Interpolating the raw query let "&", "#", "+" and
+// "%" in a search term change the request itself: "rock & roll" split into a
+// second parameter, "C++" decoded back as "C  ", "a#b" turned everything
+// after it (format=json included) into a fragment the server never sees, and
+// "x&per_page=100" injected a parameter of the caller's choosing. The old
+// space-to-"+" pre-encoding covered none of that.
+func wikipediaSearchURL(query string) string {
+	return "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=" + url.QueryEscape(query) + "&format=json&srlimit=5"
+}
+
+func wikipediaSummaryURL(title string) string {
+	return "https://en.wikipedia.org/api/rest_v1/page/summary/" + url.PathEscape(title)
+}
+
+func wikipediaInfoboxURL(title string) string {
+	return "https://en.wikipedia.org/w/api.php?action=query&titles=" + url.QueryEscape(title) + "&prop=revisions&rvprop=content&rvsection=0&rvslots=main&format=json"
+}
+
+func githubSearchURL(query string) string {
+	return "https://api.github.com/search/repositories?q=" + url.QueryEscape(query) + "&per_page=5&sort=stars"
+}
+
+func redditSearchURL(query string) string {
+	return "https://www.reddit.com/search.json?q=" + url.QueryEscape(query) + "&limit=5&sort=relevance"
+}
+
+func hackerNewsSearchURL(query string) string {
+	return "https://hn.algolia.com/api/v1/search?query=" + url.QueryEscape(query) + "&tags=story&hitsPerPage=5"
+}
+
+func stackExchangeSearchURL(query string) string {
+	return "https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=" + url.QueryEscape(query) + "&site=stackoverflow&pagesize=5&filter=default"
+}
+
 func searchWikipedia(ctx context.Context, query string) (string, error) {
-	searchURL := fmt.Sprintf("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=%s&format=json&srlimit=5", query)
+	searchURL := wikipediaSearchURL(query)
 	req, err := http.NewRequestWithContext(ctx, "GET", searchURL, nil)
 	if err != nil {
 		return "", err
@@ -820,10 +856,16 @@ func searchWikipedia(ctx context.Context, query string) (string, error) {
 		title := strings.ReplaceAll(rawTitle, " ", "_")
 
 		// Get page summary
-		sumURL := fmt.Sprintf("https://en.wikipedia.org/api/rest_v1/page/summary/%s", title)
-		sumReq, _ := http.NewRequestWithContext(ctx, "GET", sumURL, nil)
-		sumReq.Header.Set("User-Agent", "gocode/1.0 (https://github.com/AlleyBo55/gocode)")
-		if sumResp, err := http.DefaultClient.Do(sumReq); err == nil {
+		sumURL := wikipediaSummaryURL(title)
+		// The request error was discarded here and sumReq dereferenced
+		// unconditionally, so a title that made NewRequest fail panicked.
+		sumReq, sumErr := http.NewRequestWithContext(ctx, "GET", sumURL, nil)
+		var sumResp *http.Response
+		if sumErr == nil {
+			sumReq.Header.Set("User-Agent", "gocode/1.0 (https://github.com/AlleyBo55/gocode)")
+			sumResp, sumErr = http.DefaultClient.Do(sumReq)
+		}
+		if sumErr == nil {
 			sumBody := make([]byte, 32768)
 			sn, _ := sumResp.Body.Read(sumBody)
 			sumResp.Body.Close()
@@ -860,7 +902,7 @@ func searchWikipedia(ctx context.Context, query string) (string, error) {
 // fetchWikiInfobox extracts key-value pairs from a Wikipedia article's infobox.
 // This gets dynamic data like current incumbent, population, dates, etc.
 func fetchWikiInfobox(ctx context.Context, title string) string {
-	url := fmt.Sprintf("https://en.wikipedia.org/w/api.php?action=query&titles=%s&prop=revisions&rvprop=content&rvsection=0&rvslots=main&format=json", title)
+	url := wikipediaInfoboxURL(title)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return ""
@@ -934,7 +976,7 @@ func fetchWikiInfobox(ctx context.Context, title string) string {
 }
 
 func searchGitHub(ctx context.Context, query string) (string, error) {
-	url := fmt.Sprintf("https://api.github.com/search/repositories?q=%s&per_page=5&sort=stars", query)
+	url := githubSearchURL(query)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return "", err
@@ -979,7 +1021,7 @@ func searchGitHub(ctx context.Context, query string) (string, error) {
 }
 
 func searchReddit(ctx context.Context, query string) (string, error) {
-	url := fmt.Sprintf("https://www.reddit.com/search.json?q=%s&limit=5&sort=relevance", query)
+	url := redditSearchURL(query)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return "", err
@@ -1028,7 +1070,7 @@ func searchReddit(ctx context.Context, query string) (string, error) {
 }
 
 func searchHackerNews(ctx context.Context, query string) (string, error) {
-	url := fmt.Sprintf("https://hn.algolia.com/api/v1/search?query=%s&tags=story&hitsPerPage=5", query)
+	url := hackerNewsSearchURL(query)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return "", err
@@ -1069,7 +1111,7 @@ func searchHackerNews(ctx context.Context, query string) (string, error) {
 }
 
 func searchStackExchange(ctx context.Context, query string) (string, error) {
-	url := fmt.Sprintf("https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=%s&site=stackoverflow&pagesize=5&filter=default", query)
+	url := stackExchangeSearchURL(query)
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return "", err
