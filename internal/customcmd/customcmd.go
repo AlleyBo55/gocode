@@ -117,12 +117,15 @@ func (l *Loader) Resolve(name string, args []string) (string, error) {
 		}
 	}
 
-	// Substitute $1, $2, ... placeholders.
-	body := cmd.Body
-	for i, val := range args {
-		placeholder := "$" + strconv.Itoa(i+1)
-		body = strings.ReplaceAll(body, placeholder, val)
+	// Substitute $1, $2, ... placeholders in one pass, longest first, so
+	// $10 is the tenth argument (not $1 plus "0") and an argument value
+	// that itself looks like a placeholder is inserted literally instead
+	// of being expanded by a later replacement.
+	pairs := make([]string, 0, 2*len(args))
+	for i := len(args) - 1; i >= 0; i-- {
+		pairs = append(pairs, "$"+strconv.Itoa(i+1), args[i])
 	}
+	body := strings.NewReplacer(pairs...).Replace(cmd.Body)
 
 	return body, nil
 }

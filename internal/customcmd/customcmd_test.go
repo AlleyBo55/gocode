@@ -145,6 +145,28 @@ func TestResolve_Substitution(t *testing.T) {
 	}
 }
 
+func TestResolve_TenthArgAndLiteralPlaceholderValue(t *testing.T) {
+	dir := t.TempDir()
+	projectDir := filepath.Join(dir, "project")
+	os.MkdirAll(projectDir, 0o755)
+
+	// $10 is the tenth placeholder, not $1 followed by "0", and an argument
+	// whose value looks like a placeholder is inserted literally, not
+	// expanded again.
+	os.WriteFile(filepath.Join(projectDir, "deploy.md"), []byte("Deploy $10|$1|$2\n"), 0o644)
+
+	loader := NewLoaderWithDirs(projectDir, filepath.Join(dir, "user"))
+	args := []string{"$2", "second", "3", "4", "5", "6", "7", "8", "9", "tenth"}
+	result, err := loader.Resolve("deploy", args)
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	expected := "Deploy tenth|$2|second\n"
+	if result != expected {
+		t.Errorf("result = %q, want %q", result, expected)
+	}
+}
+
 func TestResolve_MissingRequiredArg(t *testing.T) {
 	dir := t.TempDir()
 	projectDir := filepath.Join(dir, "project")
