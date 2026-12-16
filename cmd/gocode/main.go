@@ -50,6 +50,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/queryengine"
 	reapkg "github.com/AlleyBo55/gocode/internal/rea"
 	"github.com/AlleyBo55/gocode/internal/repl"
+	"github.com/AlleyBo55/gocode/internal/runner"
 	"github.com/AlleyBo55/gocode/internal/runtime"
 	"github.com/AlleyBo55/gocode/internal/session"
 	"github.com/AlleyBo55/gocode/internal/setup"
@@ -1044,7 +1045,7 @@ once per model. Pass --refresh to probe again.`,
 			}
 			for _, c := range checks {
 				parts := strings.Fields(c.cmd)
-				if out, err := exec.Command(parts[0], parts[1:]...).Output(); err == nil {
+				if out, err := runner.Output(runner.DefaultTimeout, parts[0], parts[1:]...); err == nil {
 					fmt.Printf("  ✓ %s: %s\n", c.name, strings.TrimSpace(string(out)))
 				} else {
 					fmt.Printf("  ✗ %s: not found\n", c.name)
@@ -1572,11 +1573,11 @@ once per model. Pass --refresh to probe again.`,
 			if _, err := exec.LookPath("gh"); err != nil {
 				return fmt.Errorf("requires gh CLI: https://cli.github.com")
 			}
-			diff, _ := exec.Command("git", "diff", "main...HEAD", "--stat").Output()
+			diff, _ := runner.Output(runner.DefaultTimeout, "git", "diff", "main...HEAD", "--stat")
 			if len(diff) > 0 {
 				fmt.Printf("Changes:\n%s\n", string(diff))
 			}
-			out, err := exec.Command("gh", "pr", "create", "--fill").CombinedOutput()
+			out, err := runner.CombinedOutput(runner.NetworkTimeout, "gh", "pr", "create", "--fill")
 			fmt.Print(string(out))
 			return err
 		},
@@ -1587,7 +1588,7 @@ once per model. Pass --refresh to probe again.`,
 		Use:   "github",
 		Short: "GitHub integration — list issues and PRs",
 		Run: func(cmd *cobra.Command, args []string) {
-			out, err := exec.Command("gh", "issue", "list", "--limit", "10").Output()
+			out, err := runner.Output(runner.NetworkTimeout, "gh", "issue", "list", "--limit", "10")
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Requires gh CLI: https://cli.github.com\n")
 				return

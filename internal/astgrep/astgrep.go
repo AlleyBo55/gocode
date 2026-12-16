@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"sync"
 
+	"github.com/AlleyBo55/gocode/internal/runner"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -61,20 +62,16 @@ func (e *Engine) Search(pattern string, dir string, lang string) ([]Match, error
 		args = append(args, "--lang", lang)
 	}
 
-	cmd := exec.Command(e.binPath, args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
+	stdout, stderr, err := runner.Capture(runner.LongTimeout, e.binPath, args...)
+	if err != nil {
 		// ast-grep exits 0 on success (matches or no matches) and non-zero on
 		// real errors. An empty stdout with a non-zero exit is a real error.
-		if stdout.Len() == 0 {
-			return nil, fmt.Errorf("ast-grep search failed: %s", stderr.String())
+		if len(stdout) == 0 {
+			return nil, fmt.Errorf("ast-grep search failed: %s", string(stderr))
 		}
 	}
 
-	return parseJSON(stdout.Bytes())
+	return parseJSON(stdout)
 }
 
 // Replace runs `ast-grep run --pattern <pattern> --rewrite <replacement> <dir>`
@@ -90,18 +87,14 @@ func (e *Engine) Replace(pattern string, replacement string, dir string, lang st
 		args = append(args, "--lang", lang)
 	}
 
-	cmd := exec.Command(e.binPath, args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		if stdout.Len() == 0 {
-			return nil, fmt.Errorf("ast-grep replace failed: %s", stderr.String())
+	stdout, stderr, err := runner.Capture(runner.LongTimeout, e.binPath, args...)
+	if err != nil {
+		if len(stdout) == 0 {
+			return nil, fmt.Errorf("ast-grep replace failed: %s", string(stderr))
 		}
 	}
 
-	return parseJSON(stdout.Bytes())
+	return parseJSON(stdout)
 }
 
 // parseJSON decodes the ast-grep JSON array output into []Match.

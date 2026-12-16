@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/runner"
 )
 
 // ANSI color codes — Go brand palette
@@ -51,7 +52,7 @@ func PrintBanner(w io.Writer, cfg BannerConfig) {
 
 	// Get git branch
 	branch := ""
-	if out, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
+	if out, err := runner.Output(runner.DefaultTimeout, "git", "rev-parse", "--abbrev-ref", "HEAD"); err == nil {
 		branch = strings.TrimSpace(string(out))
 	}
 

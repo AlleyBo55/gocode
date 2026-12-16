@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/runner"
 	"github.com/AlleyBo55/gocode/internal/skills"
 )
 
@@ -429,7 +430,7 @@ func renderChatMessage(msg ChatMessage, maxWidth int) []string {
 
 // gitBranch returns the current git branch or empty string.
 func gitBranch() string {
-	out, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output()
+	out, err := runner.Output(runner.DefaultTimeout, "git", "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
 		return ""
 	}
@@ -438,7 +439,7 @@ func gitBranch() string {
 
 // refreshDiff runs git diff and stores the result.
 func (m *Model) refreshDiff() {
-	out, err := exec.Command("git", "diff").Output()
+	out, err := runner.Output(runner.DefaultTimeout, "git", "diff")
 	if err != nil {
 		m.diffContent = "(git diff failed)"
 		return
@@ -528,7 +529,7 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		return m, nil
 
 	case lower == "/undo":
-		out, err := exec.Command("git", "stash", "push", "-m", "gocode-undo").CombinedOutput()
+		out, err := runner.CombinedOutput(runner.LongTimeout, "git", "stash", "push", "-m", "gocode-undo")
 		if err != nil {
 			m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Nothing to undo.", IsError: true})
 		} else {
@@ -537,7 +538,7 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		return m, nil
 
 	case lower == "/redo":
-		out, err := exec.Command("git", "stash", "pop").CombinedOutput()
+		out, err := runner.CombinedOutput(runner.LongTimeout, "git", "stash", "pop")
 		if err != nil {
 			m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Nothing to redo.", IsError: true})
 		} else {
@@ -601,7 +602,7 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		return m, nil
 
 	case lower == "/review":
-		diff, _ := exec.Command("git", "diff").Output()
+		diff, _ := runner.Output(runner.DefaultTimeout, "git", "diff")
 		if len(diff) == 0 {
 			m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "No changes to review."})
 			return m, nil

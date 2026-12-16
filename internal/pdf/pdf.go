@@ -10,6 +10,8 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
+
+	"github.com/AlleyBo55/gocode/internal/runner"
 )
 
 // MaxPDFSize is the maximum raw PDF size (20 MB). After base64 encoding (~33%
@@ -63,7 +65,7 @@ func ReadPDF(path string) (PDFResult, error) {
 // command-line tool (from poppler-utils). Returns an error if pdfinfo is not
 // available or the page count cannot be determined.
 func GetPageCount(path string) (int, error) {
-	out, err := exec.Command("pdfinfo", path).Output()
+	out, err := runner.Output(runner.DefaultTimeout, "pdfinfo", path)
 	if err != nil {
 		return 0, fmt.Errorf("pdfinfo failed: %w", err)
 	}
@@ -111,8 +113,7 @@ func ExtractPages(path string, firstPage, lastPage int) (ExtractResult, error) {
 	}
 	args = append(args, path, prefix)
 
-	cmd := exec.Command("pdftoppm", args...)
-	if out, err := cmd.CombinedOutput(); err != nil {
+	if out, err := runner.CombinedOutput(runner.LongTimeout, "pdftoppm", args...); err != nil {
 		return ExtractResult{}, fmt.Errorf("pdftoppm failed: %s: %w", string(out), err)
 	}
 
