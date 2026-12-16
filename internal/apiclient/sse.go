@@ -15,9 +15,16 @@ type SseFrame struct {
 	Data  string
 }
 
+// utf8BOM is the byte order mark some servers and proxies prepend to a
+// stream. The SSE spec says it is ignored; left in place it glues itself to
+// the first field name ("\ufeffdata:") and the first frame is dropped.
+const utf8BOM = "\xef\xbb\xbf"
+
 // SseParser is a stateful SSE frame parser  SseParser.
 type SseParser struct {
 	buffer []byte
+	// started records that the stream head has been checked for a BOM.
+	started bool
 }
 
 // NewSseParser creates a new SSE parser.
@@ -28,6 +35,18 @@ func NewSseParser() *SseParser {
 // Push appends raw bytes to the buffer and returns any complete StreamEvents.
 func (p *SseParser) Push(data []byte) ([]apitypes.StreamEvent, error) {
 	p.buffer = append(p.buffer, data...)
+	if !p.started {
+		if len(p.buffer) == 0 {
+			return nil, nil
+		}
+		// A read boundary can land inside the BOM; wait for the rest of
+		// it rather than mistaking its first bytes for frame content.
+		if len(p.buffer) < len(utf8BOM) && bytes.HasPrefix([]byte(utf8BOM), p.buffer) {
+			return nil, nil
+		}
+		p.buffer = bytes.TrimPrefix(p.buffer, []byte(utf8BOM))
+		p.started = true
+	}
 	var events []apitypes.StreamEvent
 	for {
 		frame := p.nextFrame()
@@ -50,7 +69,7 @@ func (p *SseParser) Finish() ([]apitypes.StreamEvent, error) {
 	if len(p.buffer) == 0 {
 		return nil, nil
 	}
-	trailing := string(p.buffer)
+	trailing := string(bytes.TrimPrefix(p.buffer, []byte(utf8BOM)))
 	p.buffer = nil
 	event, err := parseFrame(&trailing)
 	if err != nil {
@@ -63,18 +82,48 @@ func (p *SseParser) Finish() ([]apitypes.StreamEvent, error) {
 }
 
 // nextFrame extracts the next complete SSE frame from the buffer.
+//
+// A frame ends at a blank line, and a line may end in LF, CRLF or a bare CR
+// (all three are line terminators in the SSE spec), so the blank line is any
+// pair of consecutive terminators. One scanner walks terminator by
+// terminator and takes the earliest blank line, which covers the whole
+// family at once: pure LF, pure CRLF, CR-only, and streams that mix them
+// (a CRLF frame followed by an LF frame in one read, an LF data line closed
+// by a CRLF blank line). Searching for one separator spelling before the
+// other instead merges a CRLF frame into the LF frame after it and hands
+// parseFrame two payloads as one invalid JSON document.
+//
+// A CR at the very end of the buffer is left unconsumed: the next byte
+// decides whether it was a bare CR or half of a CRLF, and guessing would
+// leave a stray LF behind as a phantom blank line. Finish flushes whatever
+// is still buffered when the stream ends there.
 func (p *SseParser) nextFrame() *string {
-	// Look for \n\n separator
-	if idx := bytes.Index(p.buffer, []byte("\n\n")); idx >= 0 {
-		frame := string(p.buffer[:idx])
-		p.buffer = p.buffer[idx+2:]
-		return &frame
-	}
-	// Look for \r\n\r\n separator
-	if idx := bytes.Index(p.buffer, []byte("\r\n\r\n")); idx >= 0 {
-		frame := string(p.buffer[:idx])
-		p.buffer = p.buffer[idx+4:]
-		return &frame
+	lineStart := 0
+	for i := 0; i < len(p.buffer); {
+		var termEnd int
+		switch p.buffer[i] {
+		case '\n':
+			termEnd = i + 1
+		case '\r':
+			if i+1 == len(p.buffer) {
+				return nil
+			}
+			termEnd = i + 1
+			if p.buffer[i+1] == '\n' {
+				termEnd = i + 2
+			}
+		default:
+			i++
+			continue
+		}
+		if i == lineStart {
+			// Blank line: the frame is everything before it.
+			frame := string(p.buffer[:lineStart])
+			p.buffer = p.buffer[termEnd:]
+			return &frame
+		}
+		lineStart = termEnd
+		i = termEnd
 	}
 	return nil
 }
@@ -90,8 +139,10 @@ func parseFrame(frame *string) (*apitypes.StreamEvent, error) {
 	var dataLines []string
 	var eventName string
 
+	// Lines inside a frame use the same terminator family as the frame
+	// boundary; normalise before splitting so a CR-only frame parses.
+	trimmed = strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(trimmed)
 	for _, line := range strings.Split(trimmed, "\n") {
-		line = strings.TrimRight(line, "\r")
 		// Comment lines
 		if strings.HasPrefix(line, ":") {
 			continue
