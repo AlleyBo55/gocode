@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/httpserver"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/runtime"
@@ -649,7 +650,7 @@ func (s *MCPServer) ServeStdioWithReaderWriter(r io.Reader, w io.Writer) error {
 
 // ServeHTTP starts an HTTP server that handles MCP requests via POST /mcp.
 func (s *MCPServer) ServeHTTP(addr string) error {
-	return http.ListenAndServe(addr, s.HTTPHandler())
+	return httpserver.ListenAndServe(addr, s.HTTPHandler())
 }
 
 // HTTPHandler returns the handler behind ServeHTTP.

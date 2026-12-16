@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/httpserver"
 )
 
 // DefaultPort is the default WebSocket server port.
@@ -136,7 +138,7 @@ func (b *Bridge) Start(ctx context.Context) error {
 		fmt.Fprintf(w, `{"status":"ok","protocol_version":"%s"}`, ProtocolVersion)
 	})
 
-	b.server = &http.Server{Handler: mux}
+	b.server = httpserver.New("", mux)
 
 	var ln net.Listener
 	var lastErr error
@@ -238,6 +240,10 @@ func (b *Bridge) handleWS(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	// The hijacked socket inherits the server's header read deadline;
+	// clear it or the WebSocket session is cut off when it passes. Frame
+	// lengths are already bounded by readWSFrame's caller-side guard.
+	_ = conn.SetDeadline(time.Time{})
 
 	// Write the HTTP 101 Switching Protocols response.
 	resp := "HTTP/1.1 101 Switching Protocols\r\n" +

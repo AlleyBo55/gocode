@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -37,6 +36,7 @@ import (
 	goalpkg "github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/hashline"
 	"github.com/AlleyBo55/gocode/internal/hooks"
+	"github.com/AlleyBo55/gocode/internal/httpserver"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/mcp"
@@ -1482,7 +1482,7 @@ once per model. Pass --refresh to probe again.`,
 				authOpts...,
 			)
 			fmt.Fprintf(os.Stderr, "gocode API server listening on %s\n", addr)
-			return http.ListenAndServe(addr, handler)
+			return httpserver.ListenAndServe(addr, handler)
 		},
 	}
 	serveCmd.Flags().String("addr", ":3000", "Listen address")
