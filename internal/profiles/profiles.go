@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Profile represents a provider launch profile.
@@ -42,7 +44,7 @@ func SaveProfile(path string, p Profile) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0o644)
+	return atomicfile.WriteFile(path, data, 0o644)
 }
 
 // AutoDetect scans environment variables and returns the best profile.

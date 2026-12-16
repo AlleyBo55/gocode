@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Store caches one Report per model in a JSON file, by default
@@ -70,5 +72,5 @@ func (s *Store) Put(r Report) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.path, data, 0o644)
+	return atomicfile.WriteFile(s.path, data, 0o644)
 }

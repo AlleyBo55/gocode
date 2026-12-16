@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // AuthKey represents a remote access API key.
@@ -47,7 +49,7 @@ func (s *Store) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.path, data, 0600)
+	return atomicfile.WriteFile(s.path, data, 0600)
 }
 
 // Generate creates a new auth key with a random 32-char hex token.

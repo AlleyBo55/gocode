@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Scope defines memory visibility.
@@ -83,7 +85,7 @@ func (s *Store) Save(entry MemoryEntry) error {
 		return fmt.Errorf("marshaling memory entry: %w", err)
 	}
 	path := filepath.Join(dir, entry.ID+".json")
-	return os.WriteFile(path, data, 0o644)
+	return atomicfile.WriteFile(path, data, 0o644)
 }
 
 // Load reads all memories from a scope directory.

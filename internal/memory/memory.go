@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Memory is a single key-value pair.
@@ -49,7 +51,7 @@ func (s *Store) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.path, data, 0o644)
+	return atomicfile.WriteFile(s.path, data, 0o644)
 }
 
 // Set adds or updates a memory.

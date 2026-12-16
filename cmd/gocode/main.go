@@ -24,6 +24,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/apiserver"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/astgrep"
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 	"github.com/AlleyBo55/gocode/internal/authkeys"
 	"github.com/AlleyBo55/gocode/internal/bootstrap"
 	"github.com/AlleyBo55/gocode/internal/bridge"
@@ -1411,7 +1412,7 @@ once per model. Pass --refresh to probe again.`,
 				return mkErr
 			}
 			data, _ := json.MarshalIndent(cfg, "", "  ")
-			if wErr := os.WriteFile(cfgPath, data, 0o644); wErr != nil {
+			if wErr := atomicfile.WriteFile(cfgPath, data, 0o644); wErr != nil {
 				return wErr
 			}
 			fmt.Printf("✓ REA registered as a built-in MCP server.\n")

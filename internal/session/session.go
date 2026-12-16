@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -87,25 +88,10 @@ func (s *SessionStore) Save(session StoredSession) (string, error) {
 		return "", err
 	}
 
-	tmp, err := os.CreateTemp(s.Dir, "session-*.tmp")
-	if err != nil {
-		return "", fmt.Errorf("creating temp file for session %s: %w", session.SessionID, err)
-	}
-	tmpName := tmp.Name()
-
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		os.Remove(tmpName)
+	// Same atomic write every other state store uses; 0o600 matches the
+	// mode CreateTemp gave the hand-rolled version this replaces.
+	if err := atomicfile.WriteFile(target, data, 0o600); err != nil {
 		return "", fmt.Errorf("writing session %s: %w", session.SessionID, err)
-	}
-	if err := tmp.Close(); err != nil {
-		os.Remove(tmpName)
-		return "", fmt.Errorf("closing temp file for session %s: %w", session.SessionID, err)
-	}
-
-	if err := os.Rename(tmpName, target); err != nil {
-		os.Remove(tmpName)
-		return "", fmt.Errorf("renaming temp file for session %s: %w", session.SessionID, err)
 	}
 
 	return target, nil

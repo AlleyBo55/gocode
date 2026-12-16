@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Migration represents a single versioned migration step.
@@ -70,7 +72,7 @@ func (r *Runner) saveState(state completedState) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(r.stateFile(), data, 0o644)
+	return atomicfile.WriteFile(r.stateFile(), data, 0o644)
 }
 
 // Run executes all pending migrations in version order, skipping already-completed ones.
@@ -202,5 +204,5 @@ func migrateUpdateModelAliases(baseDir string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(settingsPath, out, 0o644)
+	return atomicfile.WriteFile(settingsPath, out, 0o644)
 }
