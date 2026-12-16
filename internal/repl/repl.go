@@ -349,7 +349,7 @@ func (r *REPL) Run(ctx context.Context) error {
 			r.handleGoalCommand(input)
 			continue
 		case CmdUltraPlan:
-			taskDesc := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/ultraplan"))
+			taskDesc := commandArg(input, "/ultraplan")
 			if taskDesc == "" {
 				fmt.Fprintln(r.writer, "Usage: /ultraplan <task description>")
 				continue
@@ -624,7 +624,7 @@ func extractImagePath(input string) string {
 // With a skill name it activates that skill by injecting its system prompt.
 func (r *REPL) handleSkillCommand(input string) {
 	trimmed := strings.TrimSpace(input)
-	arg := strings.TrimSpace(strings.TrimPrefix(trimmed, "/skill"))
+	arg := commandArg(trimmed, "/skill")
 
 	if arg == "" {
 		// List all available skills.
@@ -672,7 +672,7 @@ func truncateSkillDesc(s string, maxLen int) string {
 // handleModelCommand processes the /model slash command.
 func (r *REPL) handleModelCommand(input string) {
 	trimmed := strings.TrimSpace(input)
-	arg := strings.TrimSpace(strings.TrimPrefix(trimmed, "/model"))
+	arg := commandArg(trimmed, "/model")
 	if arg == "" {
 		fmt.Fprintf(r.writer, "Current model: %s%s%s\n", cGreen+ansiBold, r.config.Model, ansiReset)
 		return
@@ -699,7 +699,7 @@ func (r *REPL) handleDiffCommand() {
 func (r *REPL) handleMemoryCommand(input string) {
 	store := memory.NewStore(filepath.Join(".gocode", "memory.json"))
 	_ = store.Load()
-	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/memory"))
+	arg := commandArg(input, "/memory")
 	if arg == "" {
 		mems := store.All()
 		if len(mems) == 0 {
@@ -736,7 +736,7 @@ func (r *REPL) handleMemoryCommand(input string) {
 func (r *REPL) handleTasksCommand(input string) {
 	store := tasks.NewStore(filepath.Join(".gocode", "tasks.json"))
 	_ = store.Load()
-	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/tasks"))
+	arg := commandArg(input, "/tasks")
 	if arg == "" {
 		fmt.Fprint(r.writer, store.Render())
 		return
@@ -778,7 +778,7 @@ func (r *REPL) handleWorktreeCommand(input string) {
 		r.worktreeMgr = worktree.NewManager(ctx.RepoRoot)
 	}
 
-	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/worktree"))
+	arg := commandArg(input, "/worktree")
 	if arg == "" {
 		fmt.Fprintln(r.writer, "Usage: /worktree create <branch> | /worktree list")
 		return
@@ -830,7 +830,7 @@ func (r *REPL) handleGoalCommand(input string) {
 		fmt.Fprintln(r.writer, "Goal tracking is not configured.")
 		return
 	}
-	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/goal"))
+	arg := commandArg(input, "/goal")
 
 	if arg == "" || arg == "status" {
 		fmt.Fprint(r.writer, r.goalTracker.Render())
@@ -919,7 +919,7 @@ func (r *REPL) handleVoiceCommand() {
 
 // handleOutputStyleCommand processes the /output-style slash command.
 func (r *REPL) handleOutputStyleCommand(input string) {
-	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/output-style"))
+	arg := commandArg(input, "/output-style")
 	reg := outputstyles.NewRegistry()
 
 	if arg == "" {
@@ -941,7 +941,7 @@ func (r *REPL) handleOutputStyleCommand(input string) {
 // With a checkpoint manager: /undo lists checkpoints, /undo N restores to checkpoint N.
 // Without a checkpoint manager: falls back to git stash behavior.
 func (r *REPL) handleUndoCommand(input string) {
-	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/undo"))
+	arg := commandArg(input, "/undo")
 
 	// If no checkpoint manager, fall back to stash-based undo
 	if r.checkpointMgr == nil {
