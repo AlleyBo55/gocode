@@ -41,3 +41,29 @@ func TestRenderToolOutputKeepsErrorPreviewValid(t *testing.T) {
 		t.Fatalf("RenderToolOutput did not mark the cut: %q", got)
 	}
 }
+
+// A model reply can contain a short line that merely starts with a digit,
+// such as a version fragment "1.5" or "10.". RenderMarkdown is called on
+// every assistant text block, so such a line must render as a paragraph
+// instead of panicking, and a real numbered item with three digits must
+// still be recognised as a list item.
+func TestRenderMarkdownShortDigitLineDoesNotPanic(t *testing.T) {
+	for _, line := range []string{"1.5", "10.", "9x"} {
+		got := RenderMarkdown(line)
+		if !strings.Contains(got, line) {
+			t.Fatalf("RenderMarkdown(%q) = %q, want the line preserved", line, got)
+		}
+	}
+}
+
+func TestRenderMarkdownThreeDigitNumberedItem(t *testing.T) {
+	got := RenderMarkdown("123. ship it")
+	if !strings.Contains(got, "123.") || !strings.Contains(got, "ship it") {
+		t.Fatalf("RenderMarkdown three-digit item = %q", got)
+	}
+	// List rendering puts the number in colour; a plain paragraph would
+	// contain the untouched "123. ship it" text.
+	if strings.Contains(got, "123. ship it") {
+		t.Fatalf("RenderMarkdown left three-digit item as a paragraph: %q", got)
+	}
+}
