@@ -194,3 +194,35 @@ func TestErrorEventMatchesTheShapeTheReplChecks(t *testing.T) {
 		t.Errorf("streamErrorEvent text = %q", got)
 	}
 }
+
+func TestSseParserAcceptsEveryLineEndingFamily(t *testing.T) {
+	// LF, CRLF and bare CR are all SSE line terminators, so a blank line is
+	// any pair of them. Every spelling of the same two frames must yield
+	// the same events, whole and at 1-byte reads (which cut every
+	// terminator across a read boundary). Before the single boundary
+	// scanner, the mixed and CR-only spellings merged the two payloads
+	// into one invalid JSON document, and a leading BOM silently dropped
+	// the first frame.
+	start := `data: {"type":"message_start"}`
+	stop := `data: {"type":"message_stop"}`
+	want := []string{"message_start", "message_stop"}
+	cases := map[string]string{
+		"LF":                   start + "\n\n" + stop + "\n\n",
+		"CRLF":                 start + "\r\n\r\n" + stop + "\r\n\r\n",
+		"CR only":              start + "\r\r" + stop + "\r\r",
+		"CRLF frame, LF frame": start + "\r\n\r\n" + stop + "\n\n",
+		"LF frame, CRLF frame": start + "\n\n" + stop + "\r\n\r\n",
+		"LF line, CRLF blank":  start + "\n\r\n" + stop + "\n\n",
+		"CRLF line, LF blank":  start + "\r\n\n" + stop + "\n\n",
+		"CR frame, LF frame":   start + "\r\r" + stop + "\n\n",
+		"BOM":                  "\xef\xbb\xbf" + start + "\n\n" + stop + "\n\n",
+		"BOM with CRLF":        "\xef\xbb\xbf" + start + "\r\n\r\n" + stop + "\r\n\r\n",
+	}
+	for name, body := range cases {
+		for _, piece := range []int{len(body), 1, 2, 3} {
+			if got := kinds(pushAll(t, []byte(body), piece)); !reflect.DeepEqual(got, want) {
+				t.Errorf("%s at piece %d: kinds = %v, want %v", name, piece, got, want)
+			}
+		}
+	}
+}
