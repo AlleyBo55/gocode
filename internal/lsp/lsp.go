@@ -14,6 +14,9 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
+
+	"github.com/AlleyBo55/gocode/internal/peerwait"
 )
 
 // ---------------------------------------------------------------------------
@@ -186,6 +189,13 @@ func (c *Client) send(req jsonrpcRequest) error {
 	return nil
 }
 
+// callTimeout bounds one request/response round trip. A language server
+// that stays alive but never answers must not hang the caller forever;
+// 60s is generous for rename/references on a large workspace while still
+// surfacing a wedged server as an error instead of a frozen session.
+// A var so tests can shrink it.
+var callTimeout = 60 * time.Second
+
 // call sends a request and waits for the matching response.
 func (c *Client) call(method string, params interface{}) (json.RawMessage, error) {
 	id := atomic.AddInt64(&c.nextID, 1)
@@ -212,7 +222,18 @@ func (c *Client) call(method string, params interface{}) (json.RawMessage, error
 		return nil, err
 	}
 
-	resp := <-ch
+	resp, ok, err := peerwait.Wait(ch, callTimeout)
+	if err != nil {
+		c.mu.Lock()
+		delete(c.pending, id)
+		c.mu.Unlock()
+		return nil, fmt.Errorf("language server unavailable: %s: no response within %s", method, callTimeout)
+	}
+	if !ok {
+		// drainPending closed the channel: the connection died while the
+		// request was in flight. The zero value is not a successful reply.
+		return nil, fmt.Errorf("language server unavailable: connection closed while waiting for %s response", method)
+	}
 	if resp.Error != nil {
 		return nil, resp.Error
 	}
@@ -371,16 +392,22 @@ func (c *Client) Close() error {
 
 	c.mu.Lock()
 	alreadyClosed := c.closed
-	c.closed = true
 	c.mu.Unlock()
 
 	if alreadyClosed {
 		return nil
 	}
 
-	// Best-effort shutdown handshake.
+	// Best-effort shutdown handshake. This must run before c.closed is
+	// set: send/notify refuse to write on a closed client, so marking
+	// closed first made the handshake dead code that never reached the
+	// server. callTimeout bounds the wait if the server never answers.
 	_, _ = c.call("shutdown", nil)
 	_ = c.notify("exit", nil)
+
+	c.mu.Lock()
+	c.closed = true
+	c.mu.Unlock()
 
 	// Close pipes and wait for process.
 	c.stdin.Close()
