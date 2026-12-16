@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/jsonlimit"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/runtime"
@@ -676,7 +677,7 @@ func (s *MCPServer) HTTPHandler() http.Handler {
 		}
 
 		var req MCPRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		if err := jsonlimit.Decode(r.Body, &req, jsonlimit.RequestBody); err != nil {
 			resp := MCPResponse{
 				JSONRPC: "2.0",
 				ID:      nil,

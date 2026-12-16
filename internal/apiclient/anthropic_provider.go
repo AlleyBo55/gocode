@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/jsonlimit"
 )
 
 const (
@@ -53,7 +54,7 @@ func (p *AnthropicProvider) SendMessage(ctx context.Context, req apitypes.Messag
 
 	requestID := requestIDFromHeaders(resp.Header)
 	var msgResp apitypes.MessageResponse
-	if err := json.NewDecoder(resp.Body).Decode(&msgResp); err != nil {
+	if err := jsonlimit.Decode(resp.Body, &msgResp, jsonlimit.ResponseBody); err != nil {
 		return nil, apitypes.WrapJson(err)
 	}
 	if msgResp.RequestID == "" {
@@ -176,7 +177,7 @@ func requestIDFromHeaders(h http.Header) string {
 
 func readApiError(resp *http.Response) *apitypes.ApiError {
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	body := jsonlimit.ReadCapped(resp.Body, jsonlimit.ErrorBody)
 	var envelope struct {
 		Error struct {
 			Type    string `json:"type"`
