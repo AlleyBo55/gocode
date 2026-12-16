@@ -254,7 +254,7 @@ func (t *FileReadTool) Execute(params map[string]interface{}) ToolResult {
 		return ToolResult{Success: false, Error: fmt.Sprintf("reading file: %v", err)}
 	}
 
-	lines := strings.Split(string(data), "\n")
+	lines := textutil.SplitLines(string(data))
 	// A trailing newline yields an empty final element that is not a line.
 	if n := len(lines); n > 0 && lines[n-1] == "" {
 		lines = lines[:n-1]
@@ -333,6 +333,12 @@ func (t *FileEditTool) Execute(params map[string]interface{}) ToolResult {
 	}
 
 	content := string(data)
+	// Match and insert in the file's own line ending: a multi-line old_text
+	// spelled with "\n" never occurs in a CRLF file, and inserting LF text
+	// into one would leave mixed endings behind.
+	ending := textutil.LineEnding(content)
+	oldText = textutil.WithLineEnding(oldText, ending)
+	newText = textutil.WithLineEnding(newText, ending)
 	count := strings.Count(content, oldText)
 	if count == 0 {
 		return ToolResult{Success: false, Error: "old_text not found in file"}
@@ -536,7 +542,7 @@ func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 			return nil
 		}
 
-		lines := strings.Split(string(data), "\n")
+		lines := textutil.SplitLines(string(data))
 		for i, line := range lines {
 			if len(results) >= maxResults {
 				break

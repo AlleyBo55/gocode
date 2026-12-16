@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/AlleyBo55/gocode/internal/textutil"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -75,7 +76,7 @@ func (h *HashReadTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 
 	// The inner FileReadTool output is formatted as "N: content\n" per line.
 	// We need to strip the existing line numbers, then re-annotate with hashes.
-	rawLines := strings.Split(strings.TrimSuffix(result.Output, "\n"), "\n")
+	rawLines := textutil.SplitLines(strings.TrimSuffix(result.Output, "\n"))
 	var contentLines []string
 	lineNumbers := make([]int, 0, len(rawLines))
 
@@ -149,7 +150,7 @@ func (h *HashEditTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 		}
 	}
 
-	currentLines := strings.Split(string(data), "\n")
+	currentLines := textutil.SplitLines(string(data))
 	if err := ValidateEdit(currentLines, refs); err != nil {
 		return toolimpl.ToolResult{
 			Success: false,
