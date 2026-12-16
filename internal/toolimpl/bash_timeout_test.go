@@ -26,3 +26,24 @@ func TestBashToolReturnsAtTimeoutWhenChildHoldsOutput(t *testing.T) {
 		}
 	}
 }
+
+// A timeout_ms that is not a positive number of milliseconds (zero, negative,
+// sub-millisecond, or spelled as a string the other tools accept) must not
+// kill the command before it starts: it falls back to the default, the same
+// way a hook timeout at or below zero does.
+func TestBashToolNonPositiveTimeoutFallsBackToDefault(t *testing.T) {
+	for _, timeout := range []interface{}{
+		float64(0),
+		float64(-5000),
+		0.5,
+		"5000",
+	} {
+		res := (&BashTool{}).Execute(map[string]interface{}{
+			"command":    "echo ran",
+			"timeout_ms": timeout,
+		})
+		if !res.Success || !strings.Contains(res.Output, "ran") {
+			t.Fatalf("timeout_ms %v: want the command to run, got %+v", timeout, res)
+		}
+	}
+}
