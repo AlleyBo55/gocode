@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/AlleyBo55/gocode/internal/pdf"
+	"github.com/AlleyBo55/gocode/internal/runner"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -1145,28 +1146,29 @@ func toInt(v interface{}) (int, error) {
 // It is best-effort: if the formatter binary is not found, it silently skips.
 func FormatFile(path string) {
 	ext := strings.ToLower(filepath.Ext(path))
-	var cmd *exec.Cmd
+	var name string
+	var args []string
 	switch ext {
 	case ".go":
 		if p, err := exec.LookPath("goimports"); err == nil {
-			cmd = exec.Command(p, "-w", path)
+			name, args = p, []string{"-w", path}
 		} else if p, err := exec.LookPath("gofmt"); err == nil {
-			cmd = exec.Command(p, "-w", path)
+			name, args = p, []string{"-w", path}
 		}
 	case ".js", ".ts", ".jsx", ".tsx":
 		if p, err := exec.LookPath("prettier"); err == nil {
-			cmd = exec.Command(p, "--write", path)
+			name, args = p, []string{"--write", path}
 		}
 	case ".py":
 		if p, err := exec.LookPath("black"); err == nil {
-			cmd = exec.Command(p, path)
+			name, args = p, []string{path}
 		}
 	case ".rs":
 		if p, err := exec.LookPath("rustfmt"); err == nil {
-			cmd = exec.Command(p, path)
+			name, args = p, []string{path}
 		}
 	}
-	if cmd != nil {
-		_ = cmd.Run()
+	if name != "" {
+		_ = runner.Run(runner.DefaultTimeout, name, args...)
 	}
 }

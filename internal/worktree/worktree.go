@@ -3,9 +3,10 @@ package worktree
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/runner"
 )
 
 // Context holds the detected worktree context for the current instance.
@@ -77,9 +78,7 @@ func (m *Manager) Create(branch, path string) error {
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(m.RepoRoot, path)
 	}
-	cmd := exec.Command("git", "worktree", "add", path, branch)
-	cmd.Dir = m.RepoRoot
-	out, err := cmd.CombinedOutput()
+	out, err := runner.CombinedOutputIn(runner.LongTimeout, m.RepoRoot, "git", "worktree", "add", path, branch)
 	if err != nil {
 		return fmt.Errorf("creating worktree: %s: %w", strings.TrimSpace(string(out)), err)
 	}
@@ -88,9 +87,7 @@ func (m *Manager) Create(branch, path string) error {
 
 // List returns all active worktrees by parsing `git worktree list --porcelain`.
 func (m *Manager) List() ([]WorktreeInfo, error) {
-	cmd := exec.Command("git", "worktree", "list", "--porcelain")
-	cmd.Dir = m.RepoRoot
-	out, err := cmd.Output()
+	out, err := runner.OutputIn(runner.DefaultTimeout, m.RepoRoot, "git", "worktree", "list", "--porcelain")
 	if err != nil {
 		return nil, fmt.Errorf("listing worktrees: %w", err)
 	}
@@ -99,9 +96,7 @@ func (m *Manager) List() ([]WorktreeInfo, error) {
 
 // Remove removes a worktree by path.
 func (m *Manager) Remove(path string) error {
-	cmd := exec.Command("git", "worktree", "remove", path)
-	cmd.Dir = m.RepoRoot
-	out, err := cmd.CombinedOutput()
+	out, err := runner.CombinedOutputIn(runner.LongTimeout, m.RepoRoot, "git", "worktree", "remove", path)
 	if err != nil {
 		return fmt.Errorf("removing worktree: %s: %w", strings.TrimSpace(string(out)), err)
 	}
@@ -153,7 +148,7 @@ func Lock(worktreePath string) (release func(), err error) {
 
 // gitOutput runs a git command and returns trimmed stdout.
 func gitOutput(args ...string) (string, error) {
-	out, err := exec.Command("git", args...).Output()
+	out, err := runner.Output(runner.DefaultTimeout, "git", args...)
 	if err != nil {
 		return "", err
 	}

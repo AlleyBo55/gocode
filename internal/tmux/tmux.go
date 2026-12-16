@@ -1,13 +1,13 @@
 package tmux
 
 import (
-	"bytes"
 	"fmt"
 	"os/exec"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/AlleyBo55/gocode/internal/runner"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -61,12 +61,9 @@ func (m *Manager) Create(name string, initialCmd string) error {
 		args = append(args, initialCmd)
 	}
 
-	cmd := exec.Command(m.binPath, args...)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("creating tmux session %q: %s", name, strings.TrimSpace(stderr.String()))
+	_, stderr, err := runner.Capture(runner.DefaultTimeout, m.binPath, args...)
+	if err != nil {
+		return fmt.Errorf("creating tmux session %q: %s", name, strings.TrimSpace(string(stderr)))
 	}
 
 	m.sessions[name] = true
@@ -90,11 +87,9 @@ func (m *Manager) Send(name string, command string) (string, error) {
 	}
 
 	// Send the command
-	sendCmd := exec.Command(m.binPath, "send-keys", "-t", name, command, "Enter")
-	var stderr bytes.Buffer
-	sendCmd.Stderr = &stderr
-	if err := sendCmd.Run(); err != nil {
-		return "", fmt.Errorf("sending command to tmux session %q: %s", name, strings.TrimSpace(stderr.String()))
+	_, stderr, err := runner.Capture(runner.DefaultTimeout, m.binPath, "send-keys", "-t", name, command, "Enter")
+	if err != nil {
+		return "", fmt.Errorf("sending command to tmux session %q: %s", name, strings.TrimSpace(string(stderr)))
 	}
 
 	// Brief pause to let the command produce output
@@ -118,16 +113,12 @@ func (m *Manager) Read(name string) (string, error) {
 		return "", fmt.Errorf("tmux session %q does not exist or was not created by this manager", name)
 	}
 
-	cmd := exec.Command(m.binPath, "capture-pane", "-t", name, "-p")
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("reading tmux session %q: %s", name, strings.TrimSpace(stderr.String()))
+	stdout, stderr, err := runner.Capture(runner.DefaultTimeout, m.binPath, "capture-pane", "-t", name, "-p")
+	if err != nil {
+		return "", fmt.Errorf("reading tmux session %q: %s", name, strings.TrimSpace(string(stderr)))
 	}
 
-	return stdout.String(), nil
+	return string(stdout), nil
 }
 
 // Kill terminates a named session.
@@ -143,14 +134,11 @@ func (m *Manager) Kill(name string) error {
 		return fmt.Errorf("tmux session %q does not exist or was not created by this manager", name)
 	}
 
-	cmd := exec.Command(m.binPath, "kill-session", "-t", name)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
+	_, stderr, err := runner.Capture(runner.DefaultTimeout, m.binPath, "kill-session", "-t", name)
+	if err != nil {
 		// Mark as dead regardless — the session may have already exited
 		delete(m.sessions, name)
-		return fmt.Errorf("killing tmux session %q: %s", name, strings.TrimSpace(stderr.String()))
+		return fmt.Errorf("killing tmux session %q: %s", name, strings.TrimSpace(string(stderr)))
 	}
 
 	delete(m.sessions, name)

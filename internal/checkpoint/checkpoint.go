@@ -2,11 +2,12 @@ package checkpoint
 
 import (
 	"fmt"
-	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/runner"
 )
 
 // Checkpoint represents a single git checkpoint.
@@ -54,9 +55,7 @@ func (m *Manager) nextID() (int, error) {
 
 // gitCmd runs a git command in the repo root and returns its output.
 func (m *Manager) gitCmd(args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = m.repoRoot
-	out, err := cmd.CombinedOutput()
+	out, err := runner.CombinedOutputIn(runner.LongTimeout, m.repoRoot, "git", args...)
 	if err != nil {
 		return "", fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
 	}

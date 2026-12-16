@@ -2,10 +2,11 @@ package setup
 
 import (
 	"fmt"
-	"os/exec"
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/AlleyBo55/gocode/internal/runner"
 )
 
 // PrefetchResult holds the result of a single prefetch operation.
@@ -149,7 +150,7 @@ func BuildWorkspaceSetup() WorkspaceSetup {
 
 // detectGoVersion runs "go version" and returns the output, or "unknown" on failure.
 func detectGoVersion() string {
-	out, err := exec.Command("go", "version").Output()
+	out, err := runner.Output(runner.DefaultTimeout, "go", "version")
 	if err != nil {
 		return "unknown"
 	}
