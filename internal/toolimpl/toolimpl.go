@@ -687,6 +687,11 @@ func (t *WebFetchTool) Execute(params map[string]interface{}) ToolResult {
 	if err != nil {
 		return ToolResult{Success: false, Error: fmt.Sprintf("reading response body: %v", err)}
 	}
+	// An error status is not the page that was asked for: report it as the
+	// failure it is, keeping the body so the model can see why.
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return ToolResult{Success: false, Output: string(body), Error: fmt.Sprintf("fetching URL: HTTP %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))}
+	}
 	return ToolResult{Success: true, Output: string(body)}
 }
 
