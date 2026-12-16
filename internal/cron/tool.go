@@ -8,6 +8,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
@@ -168,7 +169,7 @@ func (t *ScheduleCronTool) persist() error {
 	}
 
 	path := filepath.Join(t.DataDir, "cron.json")
-	if err := os.WriteFile(path, data, 0o644); err != nil {
+	if err := atomicfile.WriteFile(path, data, 0o644); err != nil {
 		return fmt.Errorf("writing cron.json: %w", err)
 	}
 	return nil

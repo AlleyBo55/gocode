@@ -16,6 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Status is the lifecycle state of a goal.
@@ -219,5 +221,5 @@ func (t *Tracker) save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(t.path, data, 0o644)
+	return atomicfile.WriteFile(t.path, data, 0o644)
 }

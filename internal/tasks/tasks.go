@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Task is a single task item.
@@ -59,7 +61,7 @@ func (s *Store) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.path, data, 0o644)
+	return atomicfile.WriteFile(s.path, data, 0o644)
 }
 
 // Add creates a new task and returns it.

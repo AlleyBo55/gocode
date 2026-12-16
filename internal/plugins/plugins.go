@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // Plugin represents an installable plugin.
@@ -119,7 +121,7 @@ func (pm *PluginManager) Install(name string, plugin Plugin) error {
 	if err != nil {
 		return fmt.Errorf("marshaling plugin: %w", err)
 	}
-	return os.WriteFile(filepath.Join(dir, "plugin.json"), data, 0o644)
+	return atomicfile.WriteFile(filepath.Join(dir, "plugin.json"), data, 0o644)
 }
 
 // Uninstall removes a plugin directory.

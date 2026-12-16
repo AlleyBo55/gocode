@@ -9,6 +9,8 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/AlleyBo55/gocode/internal/atomicfile"
 )
 
 // TrustedToolStore manages a persistent list of trusted tool patterns.
@@ -59,7 +61,7 @@ func (s *TrustedToolStore) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.path, data, 0o644)
+	return atomicfile.WriteFile(s.path, data, 0o644)
 }
 
 // Add adds a trusted pattern and persists to disk.
