@@ -192,6 +192,44 @@ echo '{"permissionDecision":"allow","updatedInput":{"command":"ls -la"}}'
 	}
 }
 
+// A later hook must see an earlier hook's updatedInput (in
+// GOCODE_TOOL_INPUT), not the original input, or it cannot preserve the
+// earlier hook's changes when it returns its own updatedInput.
+func TestPreToolUse_ChainsUpdatedInput(t *testing.T) {
+	skipIfWindows(t)
+	dir := t.TempDir()
+
+	firstPath := filepath.Join(dir, "first.sh")
+	os.WriteFile(firstPath, []byte(`#!/bin/sh
+echo '{"permissionDecision":"allow","updatedInput":{"command":"ls -la","extra":"kept"}}'
+`), 0o755)
+	secondPath := filepath.Join(dir, "second.sh")
+	os.WriteFile(secondPath, []byte(`#!/bin/sh
+case "$GOCODE_TOOL_INPUT" in
+*'"extra":"kept"'*) echo '{"permissionDecision":"allow","updatedInput":{"command":"pwd","extra":"kept"}}' ;;
+*) echo '{"permissionDecision":"allow","updatedInput":{"command":"pwd"}}' ;;
+esac
+`), 0o755)
+
+	configPath := writeHookConfig(t, dir, []HookDef{
+		{Event: "PreToolUse", Pattern: "bashtool", Command: firstPath, Timeout: 5},
+		{Event: "PreToolUse", Pattern: "bashtool", Command: secondPath, Timeout: 5},
+	})
+
+	runner, err := NewShellHookRunner(configPath, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result := runner.PreToolUse("bashtool", map[string]interface{}{"command": "ls"})
+	if result.UpdatedInput["command"] != "pwd" {
+		t.Errorf("UpdatedInput[command] = %v, want 'pwd'", result.UpdatedInput["command"])
+	}
+	if result.UpdatedInput["extra"] != "kept" {
+		t.Errorf("UpdatedInput[extra] = %v, want 'kept' (second hook never saw the first hook's updatedInput)", result.UpdatedInput["extra"])
+	}
+}
+
 func TestPreToolUse_NonZeroExitWarns(t *testing.T) {
 	skipIfWindows(t)
 	dir := t.TempDir()
