@@ -2,7 +2,6 @@ package apiclient
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"os"
 	"sort"
@@ -10,6 +9,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/jsonlimit"
 )
 
 // LocalServer is an OpenAI-compatible inference server on this machine.
@@ -110,7 +110,7 @@ func getJSON(ctx context.Context, url string, into any) bool {
 	if resp.StatusCode != http.StatusOK {
 		return false
 	}
-	return json.NewDecoder(resp.Body).Decode(into) == nil
+	return jsonlimit.Decode(resp.Body, into, jsonlimit.ProbeBody) == nil
 }
 
 // LooksLocal reports whether a model id names a locally served model: an

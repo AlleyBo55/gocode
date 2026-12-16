@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+
+	"github.com/AlleyBo55/gocode/internal/jsonlimit"
 )
 
 // Config holds the API server configuration.
@@ -66,7 +68,7 @@ func NewHandler(cfg Config, chatFn func(msg string) (string, error), statusFn fu
 			return
 		}
 		var req ChatRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		if err := jsonlimit.Decode(r.Body, &req, jsonlimit.RequestBody); err != nil {
 			http.Error(w, fmt.Sprintf(`{"error":"invalid json: %v"}`, err), http.StatusBadRequest)
 			return
 		}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/jsonlimit"
 )
 
 // OpenAiCompatConfig configures an OpenAI-compatible provider.
@@ -66,7 +67,7 @@ func (p *OpenAiCompatProvider) SendMessage(ctx context.Context, req apitypes.Mes
 	defer resp.Body.Close()
 	requestID := requestIDFromHeaders(resp.Header)
 	var chatResp chatCompletionResponse
-	if err := json.NewDecoder(resp.Body).Decode(&chatResp); err != nil {
+	if err := jsonlimit.Decode(resp.Body, &chatResp, jsonlimit.ResponseBody); err != nil {
 		return nil, apitypes.WrapJson(err)
 	}
 	msgResp, err := normalizeResponse(req.Model, chatResp)
