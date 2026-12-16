@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/frameguard"
 )
 
 // --- JSON-RPC types (local to avoid circular imports with internal/mcp) ---
@@ -179,16 +180,15 @@ func (sc *ServerConn) readMessage() ([]byte, error) {
 			break
 		}
 	}
-	if !strings.HasPrefix(strings.ToLower(line), "content-length:") {
+	if _, ok, _ := frameguard.ParseContentLength(line); !ok {
 		return []byte(line), nil
 	}
 	contentLen := 0
 	for line != "" {
-		if strings.HasPrefix(strings.ToLower(line), "content-length:") {
-			val := strings.TrimSpace(line[len("content-length:"):])
-			if _, err := fmt.Sscanf(val, "%d", &contentLen); err != nil {
-				return nil, fmt.Errorf("parsing Content-Length: %w", err)
-			}
+		if n, ok, err := frameguard.ParseContentLength(line); err != nil {
+			return nil, fmt.Errorf("parsing Content-Length: %w", err)
+		} else if ok {
+			contentLen = n
 		}
 		l, err := sc.stdout.ReadString('\n')
 		if err != nil {
@@ -200,8 +200,8 @@ func (sc *ServerConn) readMessage() ([]byte, error) {
 	if contentLen <= 0 {
 		return nil, fmt.Errorf("invalid Content-Length %d", contentLen)
 	}
-	respBody := make([]byte, contentLen)
-	if _, err := io.ReadFull(sc.stdout, respBody); err != nil {
+	respBody, err := frameguard.ReadPayload(sc.stdout, uint64(contentLen))
+	if err != nil {
 		sc.alive = false
 		return nil, err
 	}
