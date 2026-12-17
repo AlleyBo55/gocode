@@ -15,6 +15,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/commands"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/runtime"
 	"github.com/AlleyBo55/gocode/internal/session"
 	"github.com/AlleyBo55/gocode/internal/textutil"
@@ -362,7 +363,7 @@ func (s *MCPServer) gocodeToolDefinitions() []models.ToolDefinition {
 
 // executeGocodeTool handles gocode's unique tools. Returns nil if the tool name isn't a gocode tool.
 func (s *MCPServer) executeGocodeTool(name string, args map[string]interface{}) *MCPResponse {
-	nameLower := strings.ToLower(name)
+	nameLower := namekey.Normalize(name)
 	switch nameLower {
 	case "gocode_route":
 		return s.execRoute(args)

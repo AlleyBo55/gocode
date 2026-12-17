@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // FormatFunc transforms agent output text according to a style.
@@ -54,7 +56,7 @@ func (r *Registry) registerBuiltins() {
 
 // Get returns the named style, or nil if not found.
 func (r *Registry) Get(name string) *Style {
-	s, ok := r.styles[strings.ToLower(name)]
+	s, ok := r.styles[namekey.Normalize(name)]
 	if !ok {
 		return nil
 	}
@@ -72,7 +74,7 @@ func (r *Registry) List() []string {
 
 // Register adds or replaces a style in the registry.
 func (r *Registry) Register(s Style) {
-	r.styles[strings.ToLower(s.Name)] = s
+	r.styles[namekey.Normalize(s.Name)] = s
 }
 
 // Apply formats text using the named style. Returns the original text if the
@@ -107,7 +109,7 @@ func (r *Registry) LoadUserStyles(dir string) error {
 			continue
 		}
 		instruction := string(data)
-		r.styles[strings.ToLower(name)] = Style{
+		r.styles[namekey.Normalize(name)] = Style{
 			Name:        name,
 			Description: "User-defined style: " + name,
 			FormatFunc: func(text string) string {

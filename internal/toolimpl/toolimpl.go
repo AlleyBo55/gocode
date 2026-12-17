@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/pdf"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
@@ -56,12 +57,12 @@ func NewRegistry() *Registry {
 
 // Set registers (or replaces) the executor for the given tool name.
 func (r *Registry) Set(name string, executor ToolExecutor) {
-	r.executors[strings.ToLower(name)] = executor
+	r.executors[namekey.Normalize(name)] = executor
 }
 
 // Get returns the executor for the given tool name (case-insensitive), or nil.
 func (r *Registry) Get(name string) ToolExecutor {
-	return r.executors[strings.ToLower(name)]
+	return r.executors[namekey.Normalize(name)]
 }
 
 // ExecuteTool parses a JSON payload string and dispatches to the named tool.
@@ -123,7 +124,7 @@ func TruncateOutput(toolName, out string) string {
 	tail = trimPartialRunePrefix(tail)
 	omitted := out[len(head) : len(out)-len(tail)]
 
-	hint := truncationHints[strings.ToLower(toolName)]
+	hint := truncationHints[namekey.Normalize(toolName)]
 	if hint != "" {
 		hint = " " + hint
 	}

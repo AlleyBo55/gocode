@@ -1,6 +1,10 @@
 package permissions
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/namekey"
+)
 
 // PermissionChecker determines whether a tool is blocked.
 type PermissionChecker interface {
@@ -19,12 +23,12 @@ type ToolPermissionContext struct {
 func NewToolPermissionContext(denyNames []string, denyPrefixes []string) *ToolPermissionContext {
 	nameSet := make(map[string]struct{}, len(denyNames))
 	for _, n := range denyNames {
-		nameSet[strings.ToLower(n)] = struct{}{}
+		nameSet[namekey.Normalize(n)] = struct{}{}
 	}
 
 	prefixes := make([]string, len(denyPrefixes))
 	for i, p := range denyPrefixes {
-		prefixes[i] = strings.ToLower(p)
+		prefixes[i] = namekey.Normalize(p)
 	}
 
 	return &ToolPermissionContext{
@@ -36,7 +40,7 @@ func NewToolPermissionContext(denyNames []string, denyPrefixes []string) *ToolPe
 // IsBlocked returns true if the tool name matches an entry in the deny-names set
 // or starts with any entry in the deny-prefixes list.
 func (ctx *ToolPermissionContext) IsBlocked(toolName string) bool {
-	lower := strings.ToLower(toolName)
+	lower := namekey.Normalize(toolName)
 
 	if _, ok := ctx.denyNames[lower]; ok {
 		return true

@@ -1,6 +1,10 @@
 package repl
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/namekey"
+)
 
 // knownCommands is the set a typo is matched against. Keep in sync with
 // ParseSlashCommand and the /help list.
@@ -30,7 +34,7 @@ func isLoneCommandToken(input string) bool {
 // suggestCommand returns the closest known command to name and whether it is
 // close enough to be worth offering (edit distance <= 2, or a clear prefix).
 func suggestCommand(name string) (string, bool) {
-	name = strings.ToLower(name)
+	name = namekey.Normalize(name)
 	best, bestDist := "", 1<<30
 	for _, c := range knownCommands {
 		if c == name {

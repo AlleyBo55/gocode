@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // Skill is a domain-tuned agent profile loaded from JSON.
@@ -566,7 +567,7 @@ RULES:
 // GetSkill looks up a loaded skill by name. Must be called after LoadAll().
 func (l *SkillLoader) GetSkill(name string) (Skill, bool) {
 	for _, s := range l.loaded {
-		if s.Name == name {
+		if namekey.Equal(s.Name, name) {
 			return s, true
 		}
 	}
@@ -622,7 +623,7 @@ func (l *SkillLoader) LoadAll() ([]Skill, []error) {
 		// User-defined skills override built-ins with the same name.
 		overridden := false
 		for i, existing := range skills {
-			if existing.Name == s.Name {
+			if namekey.Equal(existing.Name, s.Name) {
 				skills[i] = s
 				overridden = true
 				break

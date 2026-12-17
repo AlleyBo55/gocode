@@ -3,9 +3,9 @@ package execution
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/tools"
 )
 
@@ -70,7 +70,7 @@ func BuildExecutionRegistry(cmdReg *commands.CommandRegistry, toolReg *tools.Too
 
 	// Add all commands
 	for _, cmd := range cmdReg.FindCommands("", 0) {
-		er.entries[strings.ToLower(cmd.Name)] = &MirroredCommand{
+		er.entries[namekey.Normalize(cmd.Name)] = &MirroredCommand{
 			name:       cmd.Name,
 			sourceHint: cmd.SourceHint,
 			registry:   cmdReg,
@@ -79,7 +79,7 @@ func BuildExecutionRegistry(cmdReg *commands.CommandRegistry, toolReg *tools.Too
 
 	// Add all tools
 	for _, tool := range toolReg.FindTools("", 0) {
-		er.entries[strings.ToLower(tool.Name)] = &MirroredTool{
+		er.entries[namekey.Normalize(tool.Name)] = &MirroredTool{
 			name:       tool.Name,
 			sourceHint: tool.SourceHint,
 			registry:   toolReg,
@@ -91,7 +91,7 @@ func BuildExecutionRegistry(cmdReg *commands.CommandRegistry, toolReg *tools.Too
 
 // Lookup returns the Executable matching name (case-insensitive), or an error if not found.
 func (er *ExecutionRegistry) Lookup(name string) (Executable, error) {
-	entry, ok := er.entries[strings.ToLower(name)]
+	entry, ok := er.entries[namekey.Normalize(name)]
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrExecutableNotFound, name)
 	}

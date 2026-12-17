@@ -3,7 +3,6 @@ package repl
 import (
 	"bufio"
 	"context"
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -14,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	_ "embed"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
@@ -25,6 +25,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/memory"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/outputstyles"
 	"github.com/AlleyBo55/gocode/internal/skills"
 	"github.com/AlleyBo55/gocode/internal/tasks"
@@ -642,7 +643,7 @@ func (r *REPL) handleSkillCommand(input string) {
 	// Look up the skill by name.
 	var found *skills.Skill
 	for i := range r.skills {
-		if r.skills[i].Name == arg {
+		if namekey.Equal(r.skills[i].Name, arg) {
 			found = &r.skills[i]
 			break
 		}

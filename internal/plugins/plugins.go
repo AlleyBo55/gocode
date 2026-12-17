@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // Plugin represents an installable plugin.
@@ -102,7 +104,7 @@ func (pm *PluginManager) List() []Plugin { return pm.plugins }
 // Get returns a plugin by name.
 func (pm *PluginManager) Get(name string) (Plugin, bool) {
 	for _, p := range pm.plugins {
-		if p.Name == name {
+		if namekey.Equal(p.Name, name) {
 			return p, true
 		}
 	}

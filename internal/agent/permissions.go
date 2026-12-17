@@ -1,8 +1,9 @@
 package agent
 
 import (
-	"strings"
 	"sync/atomic"
+
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // PermissionMode governs what operations are allowed.
@@ -54,7 +55,7 @@ func (p *PermissionPolicy) PlanMode() bool { return p.planMode.Load() }
 // Authorize checks if a tool invocation is allowed.
 // Returns true if allowed, false if denied, and an optional denial reason.
 func (p *PermissionPolicy) Authorize(toolName string, input string) (bool, string) {
-	if p.planMode.Load() && !planModeTools[strings.ToLower(toolName)] {
+	if p.planMode.Load() && !planModeTools[namekey.Normalize(toolName)] {
 		return false, "plan mode is read-only: " + toolName + " is blocked. Finish the plan; the user runs /plan to leave plan mode."
 	}
 	if p.Mode == DangerFullAccess {
