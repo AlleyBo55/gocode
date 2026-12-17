@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/linescan"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/runtime"
@@ -585,8 +586,7 @@ func (s *MCPServer) ServeStdio() error {
 
 // ServeStdioWithReaderWriter reads from r and writes to w.
 func (s *MCPServer) ServeStdioWithReaderWriter(r io.Reader, w io.Writer) error {
-	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 1024*1024), 10*1024*1024)
+	scanner := linescan.New(r)
 	writer := bufio.NewWriter(w)
 
 	for scanner.Scan() {

@@ -24,6 +24,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/dream"
 	"github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
+	"github.com/AlleyBo55/gocode/internal/linescan"
 	"github.com/AlleyBo55/gocode/internal/memory"
 	"github.com/AlleyBo55/gocode/internal/outputstyles"
 	"github.com/AlleyBo55/gocode/internal/skills"
@@ -132,7 +133,7 @@ func (r *REPL) buddyLine() string {
 
 // Run starts the interactive REPL loop.
 func (r *REPL) Run(ctx context.Context) error {
-	scanner := bufio.NewScanner(r.reader)
+	scanner := linescan.New(r.reader)
 	PrintBanner(r.writer, BannerConfig{
 		Version:   r.config.Version,
 		Model:     r.config.Model,
