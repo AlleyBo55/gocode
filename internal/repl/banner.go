@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/gitutil"
 )
 
 // ANSI color codes — Go brand palette
@@ -51,8 +52,8 @@ func PrintBanner(w io.Writer, cfg BannerConfig) {
 
 	// Get git branch
 	branch := ""
-	if out, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
-		branch = strings.TrimSpace(string(out))
+	if out, err := gitutil.Branch(""); err == nil {
+		branch = out
 	}
 
 	// Blue gopher beside a plain "gocode" wordmark. The gopher is gocode's own

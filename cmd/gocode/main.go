@@ -35,6 +35,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/editorcompat"
 	"github.com/AlleyBo55/gocode/internal/execution"
 	goalpkg "github.com/AlleyBo55/gocode/internal/goal"
+	"github.com/AlleyBo55/gocode/internal/gitutil"
 	"github.com/AlleyBo55/gocode/internal/hashline"
 	"github.com/AlleyBo55/gocode/internal/hooks"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
@@ -1572,7 +1573,7 @@ once per model. Pass --refresh to probe again.`,
 			if _, err := exec.LookPath("gh"); err != nil {
 				return fmt.Errorf("requires gh CLI: https://cli.github.com")
 			}
-			diff, _ := exec.Command("git", "diff", "main...HEAD", "--stat").Output()
+			diff, _ := gitutil.Output("", "diff", "main...HEAD", "--stat")
 			if len(diff) > 0 {
 				fmt.Printf("Changes:\n%s\n", string(diff))
 			}
