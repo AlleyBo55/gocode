@@ -187,11 +187,11 @@ type TmuxCreateTool struct {
 }
 
 func (t *TmuxCreateTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	name, _ := params["name"].(string)
-	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+	name, missing, ok := toolimpl.RequireStringParam(params, "name")
+	if !ok {
+		return missing
 	}
-	initialCmd, _ := params["command"].(string)
+	initialCmd := toolimpl.StringParam(params, "command")
 
 	if err := t.Mgr.Create(name, initialCmd); err != nil {
 		return toolimpl.ToolResult{Success: false, Error: err.Error()}
@@ -210,13 +210,13 @@ type TmuxSendTool struct {
 }
 
 func (t *TmuxSendTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	name, _ := params["name"].(string)
-	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+	name, missing, ok := toolimpl.RequireStringParam(params, "name")
+	if !ok {
+		return missing
 	}
-	command, _ := params["command"].(string)
-	if command == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: command"}
+	command, missing, ok := toolimpl.RequireStringParam(params, "command")
+	if !ok {
+		return missing
 	}
 
 	output, err := t.Mgr.Send(name, command)
@@ -233,9 +233,9 @@ type TmuxReadTool struct {
 }
 
 func (t *TmuxReadTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	name, _ := params["name"].(string)
-	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+	name, missing, ok := toolimpl.RequireStringParam(params, "name")
+	if !ok {
+		return missing
 	}
 
 	output, err := t.Mgr.Read(name)
@@ -252,9 +252,9 @@ type TmuxKillTool struct {
 }
 
 func (t *TmuxKillTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	name, _ := params["name"].(string)
-	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+	name, missing, ok := toolimpl.RequireStringParam(params, "name")
+	if !ok {
+		return missing
 	}
 
 	if err := t.Mgr.Kill(name); err != nil {

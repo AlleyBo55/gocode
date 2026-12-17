@@ -12,6 +12,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/swarm"
+	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
 // SubAgentDef defines a specialist agent profile.
@@ -264,8 +265,8 @@ func (o *Orchestrator) ListTools() []apitypes.ToolDef {
 }
 
 func (o *Orchestrator) executeDelegate(input map[string]interface{}) apitypes.ToolResult {
-	agentName, _ := input["agent_name"].(string)
-	task, _ := input["task"].(string)
+	agentName := toolimpl.StringParam(input, "agent_name")
+	task := toolimpl.StringParam(input, "task")
 
 	if agentName == "" {
 		return apitypes.ToolResult{Output: "agent_name is required", IsError: true}
@@ -282,8 +283,8 @@ func (o *Orchestrator) executeDelegate(input map[string]interface{}) apitypes.To
 }
 
 func (o *Orchestrator) executeDelegateBg(input map[string]interface{}) apitypes.ToolResult {
-	agentName, _ := input["agent_name"].(string)
-	task, _ := input["task"].(string)
+	agentName := toolimpl.StringParam(input, "agent_name")
+	task := toolimpl.StringParam(input, "task")
 
 	if agentName == "" {
 		return apitypes.ToolResult{Output: "agent_name is required", IsError: true}

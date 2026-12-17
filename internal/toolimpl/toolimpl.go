@@ -162,9 +162,9 @@ func trimPartialRunePrefix(s string) string {
 type BashTool struct{}
 
 func (t *BashTool) Execute(params map[string]interface{}) ToolResult {
-	command, _ := params["command"].(string)
-	if command == "" {
-		return ToolResult{Success: false, Error: "missing required param: command"}
+	command, missing, ok := RequireStringParam(params, "command")
+	if !ok {
+		return missing
 	}
 
 	timeoutMs := 30000
@@ -232,9 +232,9 @@ func (t *BashTool) Execute(params map[string]interface{}) ToolResult {
 type FileReadTool struct{}
 
 func (t *FileReadTool) Execute(params map[string]interface{}) ToolResult {
-	path, _ := params["path"].(string)
-	if path == "" {
-		return ToolResult{Success: false, Error: "missing required param: path"}
+	path, missing, ok := RequireStringParam(params, "path")
+	if !ok {
+		return missing
 	}
 
 	// Handle PDF files via the pdf package.
@@ -319,13 +319,15 @@ const DefaultReadLines = 2000
 type FileEditTool struct{}
 
 func (t *FileEditTool) Execute(params map[string]interface{}) ToolResult {
-	path, _ := params["path"].(string)
-	oldText, _ := params["old_text"].(string)
-	newText, _ := params["new_text"].(string)
-
-	if path == "" || oldText == "" {
-		return ToolResult{Success: false, Error: "missing required params: path, old_text"}
+	path, missing, ok := RequireStringParam(params, "path")
+	if !ok {
+		return missing
 	}
+	oldText, missing, ok := RequireStringParam(params, "old_text")
+	if !ok {
+		return missing
+	}
+	newText := StringParam(params, "new_text")
 
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -357,12 +359,11 @@ func (t *FileEditTool) Execute(params map[string]interface{}) ToolResult {
 type FileWriteTool struct{}
 
 func (t *FileWriteTool) Execute(params map[string]interface{}) ToolResult {
-	path, _ := params["path"].(string)
-	content, _ := params["content"].(string)
-
-	if path == "" {
-		return ToolResult{Success: false, Error: "missing required param: path"}
+	path, missing, ok := RequireStringParam(params, "path")
+	if !ok {
+		return missing
 	}
+	content := StringParam(params, "content")
 
 	// Create parent directories
 	dir := filepath.Dir(path)
@@ -385,12 +386,12 @@ func (t *FileWriteTool) Execute(params map[string]interface{}) ToolResult {
 type GlobTool struct{}
 
 func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
-	pattern, _ := params["pattern"].(string)
-	if pattern == "" {
-		return ToolResult{Success: false, Error: "missing required param: pattern"}
+	pattern, missing, ok := RequireStringParam(params, "pattern")
+	if !ok {
+		return missing
 	}
 
-	basePath, _ := params["path"].(string)
+	basePath := StringParam(params, "path")
 	if basePath == "" {
 		basePath = "."
 	}
@@ -490,17 +491,17 @@ func matchPathGlobParts(pat, name []string) (bool, error) {
 type GrepTool struct{}
 
 func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
-	pattern, _ := params["pattern"].(string)
-	if pattern == "" {
-		return ToolResult{Success: false, Error: "missing required param: pattern"}
+	pattern, missing, ok := RequireStringParam(params, "pattern")
+	if !ok {
+		return missing
 	}
 
-	searchPath, _ := params["path"].(string)
+	searchPath := StringParam(params, "path")
 	if searchPath == "" {
 		searchPath = "."
 	}
 
-	include, _ := params["include"].(string)
+	include := StringParam(params, "include")
 	patternLower := strings.ToLower(pattern)
 
 	var results []string
@@ -568,7 +569,7 @@ func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 type ListDirectoryTool struct{}
 
 func (t *ListDirectoryTool) Execute(params map[string]interface{}) ToolResult {
-	path, _ := params["path"].(string)
+	path := StringParam(params, "path")
 	if path == "" {
 		path = "."
 	}
@@ -665,9 +666,9 @@ func (t *ListDirectoryTool) listRecursive(basePath string) ToolResult {
 type WebFetchTool struct{}
 
 func (t *WebFetchTool) Execute(params map[string]interface{}) ToolResult {
-	url, _ := params["url"].(string)
-	if url == "" {
-		return ToolResult{Success: false, Error: "missing required param: url"}
+	url, missing, ok := RequireStringParam(params, "url")
+	if !ok {
+		return missing
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -696,7 +697,7 @@ func (t *WebFetchTool) Execute(params map[string]interface{}) ToolResult {
 type WebSearchTool struct{}
 
 func (t *WebSearchTool) Execute(params map[string]interface{}) ToolResult {
-	query, _ := params["query"].(string)
+	query := StringParam(params, "query")
 	if query == "" {
 		return ToolResult{Success: false, Error: "missing required param: query. You MUST provide a search query string. Example: {\"query\": \"president of Indonesia 2024\"}"}
 	}

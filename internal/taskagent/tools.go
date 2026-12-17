@@ -14,9 +14,9 @@ type TaskCreateTool struct {
 }
 
 func (t *TaskCreateTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	desc, _ := params["description"].(string)
-	if desc == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: description"}
+	desc, missing, ok := toolimpl.RequireStringParam(params, "description")
+	if !ok {
+		return missing
 	}
 	task, err := t.mgr.Create(desc, func(ctx context.Context, out *OutputBuffer) error {
 		// Default no-op work; real agent work would be injected at a higher level.
@@ -40,9 +40,9 @@ type TaskGetTool struct {
 }
 
 func (t *TaskGetTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	id, _ := params["id"].(string)
-	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+	id, missing, ok := toolimpl.RequireStringParam(params, "id")
+	if !ok {
+		return missing
 	}
 	task, err := t.mgr.Get(id)
 	if err != nil {
@@ -82,9 +82,9 @@ type TaskOutputTool struct {
 }
 
 func (t *TaskOutputTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	id, _ := params["id"].(string)
-	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+	id, missing, ok := toolimpl.RequireStringParam(params, "id")
+	if !ok {
+		return missing
 	}
 	lines, err := t.mgr.Output(id)
 	if err != nil {
@@ -100,9 +100,9 @@ type TaskStopTool struct {
 }
 
 func (t *TaskStopTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	id, _ := params["id"].(string)
-	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+	id, missing, ok := toolimpl.RequireStringParam(params, "id")
+	if !ok {
+		return missing
 	}
 	if err := t.mgr.Stop(id); err != nil {
 		return toolimpl.ToolResult{Success: false, Error: err.Error()}
@@ -116,13 +116,13 @@ type TaskUpdateTool struct {
 }
 
 func (t *TaskUpdateTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	id, _ := params["id"].(string)
-	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+	id, missing, ok := toolimpl.RequireStringParam(params, "id")
+	if !ok {
+		return missing
 	}
-	desc, _ := params["description"].(string)
-	if desc == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: description"}
+	desc, missing, ok := toolimpl.RequireStringParam(params, "description")
+	if !ok {
+		return missing
 	}
 	if err := t.mgr.Update(id, desc); err != nil {
 		return toolimpl.ToolResult{Success: false, Error: err.Error()}

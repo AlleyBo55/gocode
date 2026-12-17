@@ -38,13 +38,13 @@ func (t *SendMessageTool) ToolDef() models.ToolDefinition {
 
 // Execute sends a message to the target agent via the SwarmManager.
 func (t *SendMessageTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	to, _ := params["to"].(string)
-	if to == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: to"}
+	to, missing, ok := toolimpl.RequireStringParam(params, "to")
+	if !ok {
+		return missing
 	}
-	message, _ := params["message"].(string)
-	if message == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: message"}
+	message, missing, ok := toolimpl.RequireStringParam(params, "message")
+	if !ok {
+		return missing
 	}
 
 	if err := t.Swarm.SendMessage(t.FromName, to, message); err != nil {

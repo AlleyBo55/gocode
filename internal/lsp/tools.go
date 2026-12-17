@@ -20,9 +20,9 @@ type LspRenameTool struct {
 }
 
 func (t *LspRenameTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	file, _ := params["file"].(string)
-	if file == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: file"}
+	file, missing, ok := toolimpl.RequireStringParam(params, "file")
+	if !ok {
+		return missing
 	}
 	line, err := toIntParam(params, "line")
 	if err != nil {
@@ -32,9 +32,9 @@ func (t *LspRenameTool) Execute(params map[string]interface{}) toolimpl.ToolResu
 	if err != nil {
 		return toolimpl.ToolResult{Success: false, Error: "missing or invalid param: col (0-based int)"}
 	}
-	newName, _ := params["new_name"].(string)
-	if newName == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: new_name"}
+	newName, missing, ok := toolimpl.RequireStringParam(params, "new_name")
+	if !ok {
+		return missing
 	}
 
 	edits, err := t.Client.Rename(file, line, col, newName)
@@ -56,9 +56,9 @@ type LspGotoDefinitionTool struct {
 }
 
 func (t *LspGotoDefinitionTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	file, _ := params["file"].(string)
-	if file == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: file"}
+	file, missing, ok := toolimpl.RequireStringParam(params, "file")
+	if !ok {
+		return missing
 	}
 	line, err := toIntParam(params, "line")
 	if err != nil {
@@ -84,9 +84,9 @@ type LspFindReferencesTool struct {
 }
 
 func (t *LspFindReferencesTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	file, _ := params["file"].(string)
-	if file == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: file"}
+	file, missing, ok := toolimpl.RequireStringParam(params, "file")
+	if !ok {
+		return missing
 	}
 	line, err := toIntParam(params, "line")
 	if err != nil {
@@ -112,9 +112,9 @@ type LspDiagnosticsTool struct {
 }
 
 func (t *LspDiagnosticsTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	file, _ := params["file"].(string)
-	if file == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: file"}
+	file, missing, ok := toolimpl.RequireStringParam(params, "file")
+	if !ok {
+		return missing
 	}
 
 	diags, err := t.Client.Diagnostics(file)

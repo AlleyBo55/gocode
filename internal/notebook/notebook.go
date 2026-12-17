@@ -62,13 +62,13 @@ type NotebookEditTool struct{}
 // Execute handles notebook edit actions: "edit", "add", "remove", "reorder".
 // Params: path, cell_index, action, new_source, cell_type
 func (t *NotebookEditTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	path, _ := params["path"].(string)
-	if path == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: path"}
+	path, missing, ok := toolimpl.RequireStringParam(params, "path")
+	if !ok {
+		return missing
 	}
-	action, _ := params["action"].(string)
-	if action == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: action"}
+	action, missing, ok := toolimpl.RequireStringParam(params, "action")
+	if !ok {
+		return missing
 	}
 
 	nb, err := ParseNotebook(path)
@@ -110,11 +110,11 @@ func (t *NotebookEditTool) editCell(nb *Notebook, path string, params map[string
 }
 
 func (t *NotebookEditTool) addCell(nb *Notebook, path string, params map[string]interface{}) toolimpl.ToolResult {
-	cellType, _ := params["cell_type"].(string)
+	cellType := toolimpl.StringParam(params, "cell_type")
 	if cellType == "" {
 		cellType = "code"
 	}
-	newSource, _ := params["new_source"].(string)
+	newSource := toolimpl.StringParam(params, "new_source")
 
 	idx := len(nb.Cells) // default: append
 	if v, ok := params["cell_index"]; ok {
