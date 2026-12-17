@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/jsonint"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/runtime"
@@ -565,13 +566,8 @@ func intArg(args map[string]interface{}, key string, defaultVal int) int {
 	if !ok {
 		return defaultVal
 	}
-	switch n := v.(type) {
-	case float64:
-		return int(n)
-	case json.Number:
-		if i, err := n.Int64(); err == nil {
-			return int(i)
-		}
+	if n, err := jsonint.Int(v); err == nil {
+		return n
 	}
 	return defaultVal
 }

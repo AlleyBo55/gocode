@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/AlleyBo55/gocode/internal/jsonint"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -118,7 +119,7 @@ func (t *NotebookEditTool) addCell(nb *Notebook, path string, params map[string]
 
 	idx := len(nb.Cells) // default: append
 	if v, ok := params["cell_index"]; ok {
-		i, err := toInt(v)
+		i, err := jsonint.Int(v)
 		if err == nil {
 			if i < 0 || i > len(nb.Cells) {
 				return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("cell index %d out of range (0..%d)", i, len(nb.Cells))}
@@ -171,7 +172,7 @@ func (t *NotebookEditTool) reorderCell(nb *Notebook, path string, params map[str
 	if !ok {
 		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: new_index for reorder"}
 	}
-	newIdx, err := toInt(newIdxVal)
+	newIdx, err := jsonint.Int(newIdxVal)
 	if err != nil || newIdx < 0 || newIdx >= len(nb.Cells) {
 		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("new_index %v out of range (0..%d)", newIdxVal, len(nb.Cells)-1)}
 	}
@@ -196,7 +197,7 @@ func cellIndex(params map[string]interface{}, cellCount int) (int, error) {
 	if !ok {
 		return 0, fmt.Errorf("missing required parameter: cell_index")
 	}
-	idx, err := toInt(v)
+	idx, err := jsonint.Int(v)
 	if err != nil {
 		return 0, fmt.Errorf("invalid cell_index: %w", err)
 	}
@@ -232,21 +233,6 @@ func indexOf(s string, c byte) int {
 		}
 	}
 	return -1
-}
-
-// toInt converts an interface{} to int (handles float64 from JSON).
-func toInt(v interface{}) (int, error) {
-	switch val := v.(type) {
-	case float64:
-		return int(val), nil
-	case int:
-		return val, nil
-	case json.Number:
-		i, err := val.Int64()
-		return int(i), err
-	default:
-		return 0, fmt.Errorf("cannot convert %T to int", v)
-	}
 }
 
 // RegisterNotebookTool registers the NotebookEditTool in the registry,

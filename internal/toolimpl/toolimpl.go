@@ -12,11 +12,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/AlleyBo55/gocode/internal/jsonint"
 	"github.com/AlleyBo55/gocode/internal/pdf"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
@@ -266,12 +266,12 @@ func (t *FileReadTool) Execute(params map[string]interface{}) ToolResult {
 	endGiven := false
 
 	if v, ok := params["start_line"]; ok {
-		if n, err := toInt(v); err == nil && n > 0 {
+		if n, err := jsonint.Int(v); err == nil && n > 0 {
 			startLine = n - 1 // convert 1-indexed to 0-indexed
 		}
 	}
 	if v, ok := params["end_line"]; ok {
-		if n, err := toInt(v); err == nil && n > 0 {
+		if n, err := jsonint.Int(v); err == nil && n > 0 {
 			endLine = n // 1-indexed inclusive → 0-indexed exclusive
 			endGiven = true
 		}
@@ -1125,21 +1125,6 @@ func stripHTML(s string) string {
 }
 
 // --- helpers ---
-
-func toInt(v interface{}) (int, error) {
-	switch n := v.(type) {
-	case float64:
-		return int(n), nil
-	case int:
-		return n, nil
-	case json.Number:
-		i, err := n.Int64()
-		return int(i), err
-	case string:
-		return strconv.Atoi(n)
-	}
-	return 0, fmt.Errorf("cannot convert %T to int", v)
-}
 
 // FormatFile runs the appropriate code formatter for the given file path.
 // It is best-effort: if the formatter binary is not found, it silently skips.
