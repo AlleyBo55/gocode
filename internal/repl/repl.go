@@ -536,15 +536,15 @@ func (r *REPL) Run(ctx context.Context) error {
 
 		firstToken := true
 		for ev := range eventCh {
-			if ev.Kind == "error" && ev.BlockDelta != nil {
+			if ev.Kind == apitypes.EventError && ev.BlockDelta != nil {
 				spin.Stop()
 				fmt.Fprintf(r.writer, "%s%s%s\n", cRed, ev.BlockDelta.Text, ansiReset)
 				firstToken = false
 				continue
 			}
 			if firstToken {
-				isText := (ev.Kind == "content_block_delta" && ev.BlockDelta != nil && ev.BlockDelta.Kind == "text_delta")
-				isTextStart := (ev.Kind == "content_block_start" && ev.ContentBlock != nil && ev.ContentBlock.Kind == "text")
+				isText := (ev.Kind == apitypes.EventContentBlockDelta && ev.BlockDelta != nil && ev.BlockDelta.Kind == apitypes.DeltaText)
+				isTextStart := (ev.Kind == apitypes.EventContentBlockStart && ev.ContentBlock != nil && ev.ContentBlock.Kind == apitypes.BlockText)
 				if isText || isTextStart {
 					spin.Stop()
 					fmt.Fprintf(r.writer, "%sassistant>%s ", cBlue+ansiBold, ansiReset)
@@ -1166,7 +1166,7 @@ func RunOneShot(ctx context.Context, rt *agent.ConversationRuntime, prompt strin
 		return err
 	}
 	for _, block := range resp.Content {
-		if block.Kind == "text" {
+		if block.Kind == apitypes.BlockText {
 			fmt.Fprintln(w, block.Text)
 		}
 	}

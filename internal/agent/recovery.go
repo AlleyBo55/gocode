@@ -149,7 +149,7 @@ func (m *SessionRecoveryManager) recoverCorruptedSession(ctx context.Context, te
 		messages = append(messages, apitypes.InputMessage{
 			Role: msg.Role,
 			Content: []apitypes.InputContentBlock{
-				{Kind: "text", Text: msg.Content},
+				{Kind: apitypes.BlockText, Text: msg.Content},
 			},
 		})
 	}

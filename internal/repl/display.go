@@ -20,27 +20,27 @@ func NewDisplay(w io.Writer) *Display {
 // StreamEvent renders a single stream event incrementally.
 func (d *Display) StreamEvent(ev apitypes.StreamEvent) {
 	switch ev.Kind {
-	case "content_block_delta":
+	case apitypes.EventContentBlockDelta:
 		if ev.BlockDelta != nil {
 			switch ev.BlockDelta.Kind {
-			case "text_delta":
+			case apitypes.DeltaText:
 				fmt.Fprint(d.w, ev.BlockDelta.Text)
-			case "thinking_delta":
+			case apitypes.DeltaThinking:
 				fmt.Fprint(d.w, ev.BlockDelta.Thinking)
 			}
 		}
-	case "message_stop":
+	case apitypes.EventMessageStop:
 		fmt.Fprintln(d.w)
-	case "content_block_start":
+	case apitypes.EventContentBlockStart:
 		if ev.ContentBlock != nil {
 			switch ev.ContentBlock.Kind {
-			case "tool_use":
+			case apitypes.BlockToolUse:
 				fmt.Fprintf(d.w, "\n%s⏺%s %s%s%s\n", cBlue, ansiReset, cWhite+ansiBold, ev.ContentBlock.Name, ansiReset)
-			case "thinking":
+			case apitypes.BlockThinking:
 				fmt.Fprintf(d.w, "%s💭 ", cGray+ansiDim)
 			}
 		}
-	case "content_block_stop":
+	case apitypes.EventContentBlockStop:
 		fmt.Fprint(d.w, ansiReset)
 	}
 }
@@ -49,16 +49,16 @@ func (d *Display) StreamEvent(ev apitypes.StreamEvent) {
 func (d *Display) RenderResponse(resp *apitypes.MessageResponse) {
 	for _, block := range resp.Content {
 		switch block.Kind {
-		case "text":
+		case apitypes.BlockText:
 			rendered := RenderMarkdown(block.Text)
 			fmt.Fprint(d.w, rendered)
-		case "tool_use":
+		case apitypes.BlockToolUse:
 			inputStr := "{}"
 			if len(block.Input) > 0 {
 				inputStr = string(block.Input)
 			}
 			fmt.Fprintf(d.w, "\n%s⏺%s %s%s%s %s%s%s\n", cBlue, ansiReset, cWhite+ansiBold, block.Name, ansiReset, cGray, summarizeJSON(inputStr), ansiReset)
-		case "thinking":
+		case apitypes.BlockThinking:
 			fmt.Fprintf(d.w, "\n%s💭 %s%s\n", cGray+ansiDim, block.Thinking, ansiReset)
 		}
 	}

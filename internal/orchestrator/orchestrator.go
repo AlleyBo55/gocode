@@ -333,7 +333,7 @@ func extractTextOutput(resp *apitypes.MessageResponse) string {
 	}
 	var text string
 	for _, block := range resp.Content {
-		if block.Kind == "text" {
+		if block.Kind == apitypes.BlockText {
 			if text != "" {
 				text += "\n"
 			}
