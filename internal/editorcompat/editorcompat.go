@@ -3,7 +3,8 @@ package editorcompat
 
 import (
 	"os"
-	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // EditorType represents a detected editor.
@@ -49,7 +50,7 @@ type EditorConfig struct {
 func LoadEditorConfig() EditorConfig {
 	editor := DetectEditor()
 	cwd, _ := os.Getwd()
-	configDir := filepath.Join(cwd, ".gocode")
+	configDir := projdir.In(cwd)
 	return EditorConfig{
 		Editor:       editor,
 		WorkspaceDir: cwd,

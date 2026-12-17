@@ -26,6 +26,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/memory"
 	"github.com/AlleyBo55/gocode/internal/outputstyles"
+	"github.com/AlleyBo55/gocode/internal/projdir"
 	"github.com/AlleyBo55/gocode/internal/skills"
 	"github.com/AlleyBo55/gocode/internal/tasks"
 	"github.com/AlleyBo55/gocode/internal/textutil"
@@ -697,7 +698,7 @@ func (r *REPL) handleDiffCommand() {
 
 // handleMemoryCommand processes the /memory slash command.
 func (r *REPL) handleMemoryCommand(input string) {
-	store := memory.NewStore(filepath.Join(".gocode", "memory.json"))
+	store := memory.NewStore(projdir.MemoryJSON())
 	_ = store.Load()
 	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/memory"))
 	if arg == "" {
@@ -734,7 +735,7 @@ func (r *REPL) handleMemoryCommand(input string) {
 
 // handleTasksCommand processes the /tasks slash command.
 func (r *REPL) handleTasksCommand(input string) {
-	store := tasks.NewStore(filepath.Join(".gocode", "tasks.json"))
+	store := tasks.NewStore(projdir.TasksJSON())
 	_ = store.Load()
 	arg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(input), "/tasks"))
 	if arg == "" {
@@ -1285,7 +1286,7 @@ If the first search doesn't give a clear answer, you MUST search again with a di
 	}
 
 	// Inject persistent memories
-	memStore := memory.NewStore(filepath.Join(".gocode", "memory.json"))
+	memStore := memory.NewStore(projdir.MemoryJSON())
 	_ = memStore.Load()
 	if mems := memStore.Render(); mems != "" {
 		sb.WriteString("\n\n# Persistent Memory\n\n" + mems)

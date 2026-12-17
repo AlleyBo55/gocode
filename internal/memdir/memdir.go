@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // Scope defines memory visibility.
@@ -43,9 +45,9 @@ type Store struct {
 func NewStore() *Store {
 	home, _ := os.UserHomeDir()
 	return &Store{
-		projectDir: filepath.Join(".gocode", "memory"),
-		userDir:    filepath.Join(home, ".gocode", "memory"),
-		teamDir:    filepath.Join(".gocode", "team-memory"),
+		projectDir: projdir.Memory(),
+		userDir:    projdir.UserMemory(home),
+		teamDir:    projdir.TeamMemory(),
 	}
 }
 
