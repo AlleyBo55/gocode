@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/permissions"
 )
 
@@ -87,7 +88,7 @@ func NewToolRegistry(jsonData []byte) (*ToolRegistry, error) {
 			SourceHint:     r.SourceHint,
 			Status:         "mirrored",
 		}
-		idx[strings.ToLower(toolMods[i].Name)] = &toolMods[i]
+		idx[namekey.Normalize(toolMods[i].Name)] = &toolMods[i]
 
 		// Build MCP-compliant ToolDefinition
 		props := make(map[string]models.SchemaProperty, len(r.InputSchema.Properties))
@@ -128,7 +129,7 @@ func (tr *ToolRegistry) GetToolDefinitions() []models.ToolDefinition {
 
 // GetTool returns the tool matching name (case-insensitive), or ErrToolNotFound.
 func (tr *ToolRegistry) GetTool(name string) (*models.PortingModule, error) {
-	tool, ok := tr.index[strings.ToLower(name)]
+	tool, ok := tr.index[namekey.Normalize(name)]
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrToolNotFound, name)
 	}
@@ -149,13 +150,13 @@ func (tr *ToolRegistry) FindTools(query string, limit int) []models.PortingModul
 		return result
 	}
 
-	q := strings.ToLower(query)
+	q := namekey.Normalize(query)
 	var results []models.PortingModule
 	for _, tool := range tr.tools {
 		if limit > 0 && len(results) >= limit {
 			break
 		}
-		if strings.Contains(strings.ToLower(tool.Name), q) ||
+		if strings.Contains(namekey.Normalize(tool.Name), q) ||
 			strings.Contains(strings.ToLower(tool.SourceHint), q) {
 			results = append(results, tool)
 		}
@@ -167,7 +168,7 @@ func (tr *ToolRegistry) FindTools(query string, limit int) []models.PortingModul
 func (tr *ToolRegistry) GetTools(simpleMode, includeMCP bool, pc permissions.PermissionChecker) []models.PortingModule {
 	var results []models.PortingModule
 	for _, tool := range tr.tools {
-		nameLower := strings.ToLower(tool.Name)
+		nameLower := namekey.Normalize(tool.Name)
 		hintLower := strings.ToLower(tool.SourceHint)
 
 		if simpleMode {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // MainAgent is the name the interactive session registers under. Sub-agents
@@ -62,7 +63,7 @@ func ToolDefs() []apitypes.ToolDef {
 
 // IsSwarmTool reports whether name is one of the swarm tools.
 func IsSwarmTool(name string) bool {
-	switch strings.ToLower(name) {
+	switch namekey.Normalize(name) {
 	case ToolSendMessage, ToolListAgents:
 		return true
 	}
@@ -72,7 +73,7 @@ func IsSwarmTool(name string) bool {
 // ExecuteTool runs a swarm tool on behalf of the named agent. ok is false
 // when name is not a swarm tool.
 func (s *SwarmManager) ExecuteTool(from, name string, input map[string]interface{}) (result apitypes.ToolResult, ok bool) {
-	switch strings.ToLower(name) {
+	switch namekey.Normalize(name) {
 	case ToolSendMessage:
 		to, _ := input["to"].(string)
 		message, _ := input["message"].(string)

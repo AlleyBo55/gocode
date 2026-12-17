@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // Command represents a loaded custom slash command.
@@ -76,14 +78,14 @@ func (l *Loader) LoadAll() ([]Command, error) {
 	byName := make(map[string]int) // name -> index in result
 	var result []Command
 	for _, cmd := range userCmds {
-		byName[cmd.Name] = len(result)
+		byName[namekey.Normalize(cmd.Name)] = len(result)
 		result = append(result, cmd)
 	}
 	for _, cmd := range projectCmds {
-		if idx, exists := byName[cmd.Name]; exists {
+		if idx, exists := byName[namekey.Normalize(cmd.Name)]; exists {
 			result[idx] = cmd // project overrides user
 		} else {
-			byName[cmd.Name] = len(result)
+			byName[namekey.Normalize(cmd.Name)] = len(result)
 			result = append(result, cmd)
 		}
 	}
@@ -101,7 +103,7 @@ func (l *Loader) Resolve(name string, args []string) (string, error) {
 
 	var cmd *Command
 	for i := range cmds {
-		if cmds[i].Name == name {
+		if namekey.Equal(cmds[i].Name, name) {
 			cmd = &cmds[i]
 			break
 		}

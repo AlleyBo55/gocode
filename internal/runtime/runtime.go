@@ -8,6 +8,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/commands"
 	"github.com/AlleyBo55/gocode/internal/execution"
 	"github.com/AlleyBo55/gocode/internal/history"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/queryengine"
 	"github.com/AlleyBo55/gocode/internal/session"
 	"github.com/AlleyBo55/gocode/internal/setup"
@@ -166,7 +167,7 @@ func tokenize(prompt string) []string {
 
 // scoreEntry counts how many tokens appear as substrings in the entry's name or source hint.
 func scoreEntry(tokens []string, name, sourceHint string) int {
-	nameLower := strings.ToLower(name)
+	nameLower := namekey.Normalize(name)
 	hintLower := strings.ToLower(sourceHint)
 	score := 0
 	for _, tok := range tokens {

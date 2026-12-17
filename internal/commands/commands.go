@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // ErrCommandNotFound is returned when a command lookup fails.
@@ -60,7 +61,7 @@ func NewCommandRegistry(jsonData []byte) (*CommandRegistry, error) {
 			SourceHint:     r.SourceHint,
 			Status:         "mirrored",
 		}
-		idx[strings.ToLower(cmds[i].Name)] = &cmds[i]
+		idx[namekey.Normalize(cmds[i].Name)] = &cmds[i]
 	}
 
 	return &CommandRegistry{
@@ -71,7 +72,7 @@ func NewCommandRegistry(jsonData []byte) (*CommandRegistry, error) {
 
 // GetCommand returns the command matching name (case-insensitive), or ErrCommandNotFound.
 func (cr *CommandRegistry) GetCommand(name string) (*models.PortingModule, error) {
-	cmd, ok := cr.index[strings.ToLower(name)]
+	cmd, ok := cr.index[namekey.Normalize(name)]
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrCommandNotFound, name)
 	}
@@ -92,13 +93,13 @@ func (cr *CommandRegistry) FindCommands(query string, limit int) []models.Portin
 		return result
 	}
 
-	q := strings.ToLower(query)
+	q := namekey.Normalize(query)
 	var results []models.PortingModule
 	for _, cmd := range cr.commands {
 		if limit > 0 && len(results) >= limit {
 			break
 		}
-		if strings.Contains(strings.ToLower(cmd.Name), q) ||
+		if strings.Contains(namekey.Normalize(cmd.Name), q) ||
 			strings.Contains(strings.ToLower(cmd.SourceHint), q) {
 			results = append(results, cmd)
 		}

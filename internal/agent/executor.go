@@ -3,10 +3,10 @@ package agent
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 	"github.com/AlleyBo55/gocode/internal/tools"
 )
@@ -81,14 +81,14 @@ func NewStaticExecutor() *StaticExecutor {
 
 // Register adds a tool handler.
 func (e *StaticExecutor) Register(name string, handler func(map[string]interface{}) apitypes.ToolResult) *StaticExecutor {
-	e.handlers[name] = handler
+	e.handlers[namekey.Normalize(name)] = handler
 	e.tools = append(e.tools, apitypes.ToolDef{Name: name})
 	return e
 }
 
 // Execute dispatches to the registered handler.
 func (e *StaticExecutor) Execute(name string, input map[string]interface{}) apitypes.ToolResult {
-	handler, ok := e.handlers[strings.ToLower(name)]
+	handler, ok := e.handlers[namekey.Normalize(name)]
 	if !ok {
 		return apitypes.ToolResult{Output: fmt.Sprintf("unknown tool: %s", name), IsError: true}
 	}

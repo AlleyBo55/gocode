@@ -14,6 +14,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/namekey"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -45,7 +46,7 @@ type Report struct {
 // report has no such check.
 func (r Report) Supports(name string) (ok, known bool) {
 	for _, c := range r.Checks {
-		if c.Name == name {
+		if namekey.Equal(c.Name, name) {
 			return c.OK, true
 		}
 	}

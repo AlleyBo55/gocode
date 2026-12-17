@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/namekey"
 )
 
 // Theme defines customizable TUI colors.
@@ -48,7 +50,7 @@ func LoadTheme(name string) Theme {
 		if err := json.Unmarshal(data, &t); err == nil {
 			// If only name is set, use built-in
 			if t.Primary == "" {
-				if builtin, ok := BuiltinThemes[t.Name]; ok {
+				if builtin, ok := BuiltinThemes[namekey.Normalize(t.Name)]; ok {
 					return builtin
 				}
 			}
@@ -77,7 +79,7 @@ func LoadTheme(name string) Theme {
 	}
 	// Use flag or default
 	if name != "" {
-		if t, ok := BuiltinThemes[name]; ok {
+		if t, ok := BuiltinThemes[namekey.Normalize(name)]; ok {
 			return t
 		}
 	}
