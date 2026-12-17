@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/apiclient"
 )
 
 // Profile represents a provider launch profile.
@@ -45,48 +47,48 @@ func SaveProfile(path string, p Profile) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
+// profileModels are the default models per provider slug and goal, in
+// coding / latency / balanced order. Which providers exist, which
+// environment variables credential them, and the order they are tried
+// in all come from the apiclient catalog; only the model choice is a
+// profile concern.
+var profileModels = map[string][3]string{
+	"anthropic":  {"sonnet", "haiku", "gpt5"},
+	"openai":     {"gpt5", "gpt4o", "gpt5"},
+	"gemini":     {"gemini-pro", "gemini-flash", "gemini-pro"},
+	"xai":        {"grok", "grok-mini", "grok"},
+	"openrouter": {"anthropic/claude-sonnet-4-6", "meta-llama/llama-3.3-70b", "openai/gpt-5.4"},
+	"together":   {"meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo", "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo", "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo"},
+	"groq":       {"llama-3.3-70b-versatile", "llama-3.3-70b-versatile", "llama-3.3-70b-versatile"},
+	"deepseek":   {"deepseek-chat", "deepseek-chat", "deepseek-chat"},
+	"mistral":    {"mistral-large-latest", "mistral-large-latest", "mistral-large-latest"},
+	"novita":     {"meta-llama/llama-3.3-70b-instruct", "meta-llama/llama-3.3-70b-instruct", "meta-llama/llama-3.3-70b-instruct"},
+	"azure":      {"gpt5", "gpt4o", "gpt5"},
+}
+
 // AutoDetect scans environment variables and returns the best profile.
+// Providers are tried in catalog priority order; a custom
+// OpenAI-compatible endpoint with no hosted credentials is a local
+// profile.
 func AutoDetect(goal string) Profile {
 	p := Profile{Goal: goal}
-	switch {
-	case envSet("ANTHROPIC_API_KEY"):
-		p.Provider = "anthropic"
-		p.Model = recommendForGoal(goal, "sonnet", "haiku", "gpt5")
-	case envSet("OPENAI_API_KEY"):
-		p.Provider = "openai"
-		p.Model = recommendForGoal(goal, "gpt5", "gpt4o", "gpt5")
-	case envSet("GEMINI_API_KEY"), envSet("GOOGLE_API_KEY"):
-		p.Provider = "gemini"
-		p.Model = recommendForGoal(goal, "gemini-pro", "gemini-flash", "gemini-pro")
-	case envSet("XAI_API_KEY"):
-		p.Provider = "xai"
-		p.Model = recommendForGoal(goal, "grok", "grok-mini", "grok")
-	case envSet("OPENROUTER_API_KEY"):
-		p.Provider = "openrouter"
-		p.Model = recommendForGoal(goal, "anthropic/claude-sonnet-4-6", "meta-llama/llama-3.3-70b", "openai/gpt-5.4")
-	case envSet("TOGETHER_API_KEY"):
-		p.Provider = "together"
-		p.Model = "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo"
-	case envSet("GROQ_API_KEY"):
-		p.Provider = "groq"
-		p.Model = "llama-3.3-70b-versatile"
-	case envSet("DEEPSEEK_API_KEY"):
-		p.Provider = "deepseek"
-		p.Model = "deepseek-chat"
-	case envSet("MISTRAL_API_KEY"):
-		p.Provider = "mistral"
-		p.Model = "mistral-large-latest"
-	case envSet("NOVITA_API_KEY"):
-		p.Provider = "novita"
-		p.Model = "meta-llama/llama-3.3-70b-instruct"
-	case envSet("OPENAI_BASE_URL"):
+	for _, info := range apiclient.ProviderCatalog() {
+		models, ok := profileModels[info.Slug]
+		if !info.Fallback || !ok || !info.HasCredentials() {
+			continue
+		}
+		p.Provider = info.Slug
+		p.Model = recommendForGoal(goal, models[0], models[1], models[2])
+		return p
+	}
+	if envSet("OPENAI_BASE_URL") {
 		p.Provider = "local"
 		p.Model = "llama3.3:70b"
 		p.BaseURL = os.Getenv("OPENAI_BASE_URL")
-	default:
-		p.Provider = "anthropic"
-		p.Model = "sonnet"
+		return p
 	}
+	p.Provider = "anthropic"
+	p.Model = "sonnet"
 	return p
 }
 

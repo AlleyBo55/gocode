@@ -13,10 +13,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 )
 
-const (
-	defaultBaseURL     = "https://api.anthropic.com"
-	anthropicVersion   = "2023-06-01"
-)
+const anthropicVersion = "2023-06-01"
 
 // AnthropicProvider communicates with the Anthropic Messages API.
 type AnthropicProvider struct {
@@ -28,9 +25,10 @@ type AnthropicProvider struct {
 
 // NewAnthropicProvider creates a new Anthropic provider.
 func NewAnthropicProvider(auth apitypes.AuthSource) *AnthropicProvider {
-	baseURL := os.Getenv("ANTHROPIC_BASE_URL")
+	info, _ := ProviderInfoFor(ProviderAnthropic)
+	baseURL := os.Getenv(info.BaseEnv)
 	if baseURL == "" {
-		baseURL = defaultBaseURL
+		baseURL = info.DefaultBase
 	}
 	return &AnthropicProvider{
 		BaseURL: baseURL,

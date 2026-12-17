@@ -36,6 +36,7 @@ func ResolveProvider(model string, apiKeyFlag string) (Provider, string, error) 
 			auth = apitypes.AuthSource{}
 		}
 		return NewOpenAiCompatProvider(OpenAiCompatConfig{
+			Kind:         ProviderOpenAi,
 			ProviderName: "OpenAI-Compatible",
 			BaseURLEnv:   "OPENAI_BASE_URL",
 			DefaultBase:  "https://api.openai.com/v1",
@@ -67,16 +68,14 @@ func ResolveProvider(model string, apiKeyFlag string) (Provider, string, error) 
 		if err != nil {
 			return nil, resolvedModel, err
 		}
-		return NewOpenAiCompatProvider(OpenAiCompatConfig{
-			ProviderName: "Codex",
-			BaseURLEnv:   "CODEX_BASE_URL",
-			DefaultBase:  "https://api.openai.com/v1",
-		}, auth), resolvedModel, nil
+		info, _ := ProviderInfoFor(ProviderCodex)
+		return NewOpenAiCompatProvider(info.compatConfig(), auth), resolvedModel, nil
 	}
 
-	// Proxy providers: OpenRouter, Together, Groq, Mistral, DeepSeek, Azure
-	if cfg, ok := proxyProviderConfigs[kind]; ok {
-		auth, err := resolveEnvAuth(cfg.AuthEnv, cfg.Name, cfg.AuthEnv)
+	// Proxy providers (OpenRouter, Together, Groq, DeepSeek, Mistral,
+	// Novita, Azure) are the catalog entries marked Proxy.
+	if info, ok := ProviderInfoFor(kind); ok && info.Proxy {
+		auth, err := ResolveAuthSource(kind, "")
 		if err != nil {
 			// Try with CLI flag
 			if apiKeyFlag != "" {
@@ -85,11 +84,7 @@ func ResolveProvider(model string, apiKeyFlag string) (Provider, string, error) 
 				return nil, resolvedModel, err
 			}
 		}
-		return NewOpenAiCompatProvider(OpenAiCompatConfig{
-			ProviderName: cfg.Name,
-			BaseURLEnv:   cfg.BaseEnv,
-			DefaultBase:  cfg.Default,
-		}, auth), resolvedModel, nil
+		return NewOpenAiCompatProvider(info.compatConfig(), auth), resolvedModel, nil
 	}
 
 	// Native providers
@@ -98,28 +93,11 @@ func ResolveProvider(model string, apiKeyFlag string) (Provider, string, error) 
 		return nil, resolvedModel, err
 	}
 
-	switch kind {
-	case ProviderXai:
-		return NewOpenAiCompatProvider(OpenAiCompatConfig{
-			ProviderName: "xAI",
-			BaseURLEnv:   "XAI_BASE_URL",
-			DefaultBase:  "https://api.x.ai/v1",
-		}, auth), resolvedModel, nil
-	case ProviderOpenAi:
-		return NewOpenAiCompatProvider(OpenAiCompatConfig{
-			ProviderName: "OpenAI",
-			BaseURLEnv:   "OPENAI_BASE_URL",
-			DefaultBase:  "https://api.openai.com/v1",
-		}, auth), resolvedModel, nil
-	case ProviderGemini:
-		return NewOpenAiCompatProvider(OpenAiCompatConfig{
-			ProviderName: "Google Gemini",
-			BaseURLEnv:   "GEMINI_BASE_URL",
-			DefaultBase:  "https://generativelanguage.googleapis.com/v1beta/openai",
-		}, auth), resolvedModel, nil
-	default:
+	if kind == ProviderAnthropic {
 		return NewAnthropicProvider(auth), resolvedModel, nil
 	}
+	info, _ := ProviderInfoFor(kind)
+	return NewOpenAiCompatProvider(info.compatConfig(), auth), resolvedModel, nil
 }
 
 // resolveCodexAuth loads Codex auth from the CLI flag, then the Codex CLI's

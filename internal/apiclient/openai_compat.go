@@ -16,6 +16,10 @@ import (
 
 // OpenAiCompatConfig configures an OpenAI-compatible provider.
 type OpenAiCompatConfig struct {
+	// Kind is the catalog kind this config serves. The zero value is
+	// ProviderAnthropic, which no OpenAI-compatible provider is, so an
+	// unset Kind falls back to the catalog lookup by ProviderName.
+	Kind         ProviderKind
 	ProviderName string
 	BaseURLEnv   string
 	DefaultBase  string
@@ -46,14 +50,13 @@ func NewOpenAiCompatProvider(config OpenAiCompatConfig, auth apitypes.AuthSource
 }
 
 func (p *OpenAiCompatProvider) Kind() ProviderKind {
-	switch p.Config.ProviderName {
-	case "xAI":
-		return ProviderXai
-	case "Novita AI":
-		return ProviderNovita
-	default:
-		return ProviderOpenAi
+	if p.Config.Kind != ProviderAnthropic {
+		return p.Config.Kind
 	}
+	if info, ok := providerInfoByName(p.Config.ProviderName); ok {
+		return info.Kind
+	}
+	return ProviderOpenAi
 }
 
 // SendMessage sends a non-streaming request, translating to/from OpenAI format.

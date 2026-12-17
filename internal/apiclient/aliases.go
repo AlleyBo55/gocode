@@ -100,23 +100,6 @@ var modelAliases = map[string]string{
 	"novita-gemma-4":     "google/gemma-4-31b-it",
 }
 
-// proxyProviderConfigs maps proxy provider kinds to their OpenAI-compat configs.
-var proxyProviderConfigs = map[ProviderKind]struct {
-	Name    string
-	BaseEnv string
-	Default string
-	AuthEnv string
-}{
-	ProviderOpenRouter: {"OpenRouter", "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"},
-	ProviderTogether:   {"Together AI", "TOGETHER_BASE_URL", "https://api.together.xyz/v1", "TOGETHER_API_KEY"},
-	ProviderGroq:       {"Groq", "GROQ_BASE_URL", "https://api.groq.com/openai/v1", "GROQ_API_KEY"},
-	ProviderMistral:    {"Mistral", "MISTRAL_BASE_URL", "https://api.mistral.ai/v1", "MISTRAL_API_KEY"},
-	ProviderDeepSeek:   {"DeepSeek", "DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1", "DEEPSEEK_API_KEY"},
-	ProviderAzure:      {"Azure OpenAI", "AZURE_OPENAI_ENDPOINT", "", "AZURE_OPENAI_API_KEY"},
-	ProviderCodex:      {"Codex", "CODEX_BASE_URL", "https://api.openai.com/v1", ""},
-	ProviderNovita:     {"Novita AI", "NOVITA_BASE_URL", "https://api.novita.ai/v3/openai", "NOVITA_API_KEY"},
-}
-
 // ResolveModelAlias maps short names to full model identifiers.
 func ResolveModelAlias(alias string) string {
 	lower := strings.ToLower(strings.TrimSpace(alias))
@@ -164,37 +147,37 @@ func DetectProviderKind(model string) ProviderKind {
 
 	// Proxy provider detection by model prefix or env var
 	if strings.HasPrefix(resolved, "deepseek") {
-		if envNonEmpty("DEEPSEEK_API_KEY") {
+		if hasCredentials(ProviderDeepSeek) {
 			return ProviderDeepSeek
 		}
 	}
 	if strings.HasPrefix(resolved, "mistral") || strings.HasPrefix(resolved, "codestral") ||
 		strings.HasPrefix(resolved, "pixtral") || strings.HasPrefix(resolved, "open-mistral") {
-		if envNonEmpty("MISTRAL_API_KEY") {
+		if hasCredentials(ProviderMistral) {
 			return ProviderMistral
 		}
 	}
 	if strings.HasPrefix(resolved, "meta-llama/") || strings.HasPrefix(resolved, "qwen/") ||
 		strings.Contains(resolved, "-turbo") {
-		if envNonEmpty("TOGETHER_API_KEY") {
+		if hasCredentials(ProviderTogether) {
 			return ProviderTogether
 		}
 	}
 	if strings.Contains(resolved, "versatile") || strings.Contains(resolved, "32768") ||
 		strings.HasPrefix(resolved, "groq-") {
-		if envNonEmpty("GROQ_API_KEY") {
+		if hasCredentials(ProviderGroq) {
 			return ProviderGroq
 		}
 	}
 	// Novita via explicit alias prefix (e.g. "novita-llama") wins over OpenRouter.
-	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(model)), "novita-") && envNonEmpty("NOVITA_API_KEY") {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(model)), "novita-") && hasCredentials(ProviderNovita) {
 		return ProviderNovita
 	}
-	if strings.Contains(resolved, "/") && envNonEmpty("OPENROUTER_API_KEY") {
+	if strings.Contains(resolved, "/") && hasCredentials(ProviderOpenRouter) {
 		return ProviderOpenRouter
 	}
 	// Fallback: slash-form model with only NOVITA_API_KEY set → Novita.
-	if strings.Contains(resolved, "/") && envNonEmpty("NOVITA_API_KEY") {
+	if strings.Contains(resolved, "/") && hasCredentials(ProviderNovita) {
 		return ProviderNovita
 	}
 
@@ -218,30 +201,11 @@ func DetectProviderKind(model string) ProviderKind {
 		return ProviderXai
 	}
 
-	// Fallback: check env vars in priority order
-	if envNonEmpty("ANTHROPIC_API_KEY") || envNonEmpty("ANTHROPIC_AUTH_TOKEN") {
-		return ProviderAnthropic
-	}
-	if envNonEmpty("OPENAI_API_KEY") {
-		return ProviderOpenAi
-	}
-	if envNonEmpty("GEMINI_API_KEY") || envNonEmpty("GOOGLE_API_KEY") {
-		return ProviderGemini
-	}
-	if envNonEmpty("XAI_API_KEY") {
-		return ProviderXai
-	}
-	if envNonEmpty("OPENROUTER_API_KEY") {
-		return ProviderOpenRouter
-	}
-	if envNonEmpty("TOGETHER_API_KEY") {
-		return ProviderTogether
-	}
-	if envNonEmpty("GROQ_API_KEY") {
-		return ProviderGroq
-	}
-	if envNonEmpty("NOVITA_API_KEY") {
-		return ProviderNovita
+	// Fallback: the highest-priority provider with credentials, in
+	// catalog order. This covers every hosted provider, including the
+	// proxy services a model name alone cannot select without its key.
+	if info, ok := FirstCredentialedProvider(); ok {
+		return info.Kind
 	}
 	return ProviderAnthropic
 }

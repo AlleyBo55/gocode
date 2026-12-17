@@ -16,18 +16,22 @@ func ResolveAuthSource(providerKind ProviderKind, apiKeyFlag string) (apitypes.A
 		return apitypes.AuthApiKey(apiKeyFlag), nil
 	}
 
-	switch providerKind {
-	case ProviderAnthropic:
-		return resolveAnthropicAuth()
-	case ProviderXai:
-		return resolveEnvAuth("XAI_API_KEY", "xAI", "XAI_API_KEY")
-	case ProviderOpenAi:
-		return resolveEnvAuth("OPENAI_API_KEY", "OpenAI", "OPENAI_API_KEY")
-	case ProviderGemini:
-		return resolveGeminiAuth()
-	default:
+	// Anthropic is the one provider with two credential forms (API key
+	// and bearer token, possibly both); every other provider takes the
+	// first set variable from its catalog entry.
+	if providerKind == ProviderAnthropic {
 		return resolveAnthropicAuth()
 	}
+	info, ok := ProviderInfoFor(providerKind)
+	if !ok {
+		return resolveAnthropicAuth()
+	}
+	for _, env := range info.AuthEnvs {
+		if key := readEnvNonEmpty(env); key != "" {
+			return apitypes.AuthApiKey(key), nil
+		}
+	}
+	return apitypes.AuthSource{}, apitypes.NewMissingCredentials(info.Name, info.AuthEnvs...)
 }
 
 // resolveAnthropicAuth resolves Anthropic credentials from env vars.
@@ -45,15 +49,6 @@ func resolveAnthropicAuth() (apitypes.AuthSource, error) {
 	default:
 		return apitypes.AuthSource{}, apitypes.NewMissingCredentials("Anthropic", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY")
 	}
-}
-
-// resolveEnvAuth resolves a single API key from an env var.
-func resolveEnvAuth(envVar, providerName string, envVars ...string) (apitypes.AuthSource, error) {
-	key := readEnvNonEmpty(envVar)
-	if key != "" {
-		return apitypes.AuthApiKey(key), nil
-	}
-	return apitypes.AuthSource{}, apitypes.NewMissingCredentials(providerName, envVars...)
 }
 
 // ApplyAuth sets authentication headers on an HTTP request based on the AuthSource.
@@ -78,18 +73,4 @@ func readEnvNonEmpty(key string) string {
 // envNonEmpty returns true if the env var is set and non-empty.
 func envNonEmpty(key string) bool {
 	return readEnvNonEmpty(key) != ""
-}
-
-// resolveGeminiAuth resolves Google Gemini credentials from env vars.
-func resolveGeminiAuth() (apitypes.AuthSource, error) {
-	// Try GEMINI_API_KEY first, then GOOGLE_API_KEY
-	key := readEnvNonEmpty("GEMINI_API_KEY")
-	if key != "" {
-		return apitypes.AuthApiKey(key), nil
-	}
-	key = readEnvNonEmpty("GOOGLE_API_KEY")
-	if key != "" {
-		return apitypes.AuthApiKey(key), nil
-	}
-	return apitypes.AuthSource{}, apitypes.NewMissingCredentials("Google Gemini", "GEMINI_API_KEY", "GOOGLE_API_KEY")
 }
