@@ -12,6 +12,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/skills"
+	"github.com/AlleyBo55/gocode/internal/slashcmd"
 )
 
 // Mode represents the current agent mode.
@@ -483,32 +484,40 @@ func renderDiff(diff string, width, height int) string {
 
 // handleSlashCommand processes slash commands locally in the TUI.
 func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) {
-	lower := strings.ToLower(strings.TrimSpace(text))
+	// The command set is the shared catalog: a name the catalog knows
+	// but the TUI does not implement is reported as REPL-only, and
+	// "/skillfoo" is unknown rather than a skill named "foo". Only
+	// /skill takes an argument here, as before.
+	parsed, known := slashcmd.Parse(text)
+	name := ""
+	if known && parsed.Command.InTUI() && (parsed.Arg == "" || parsed.Command.Name == "skill") {
+		name = parsed.Command.Name
+	}
 
-	switch {
-	case lower == "/exit":
+	switch name {
+	case "exit":
 		m.quitting = true
 		return m, bubbletea.Quit
 
-	case lower == "/clear":
+	case "clear":
 		m.runtime.RestoreSession(nil)
 		m.messages = nil
 		m.statusMsg = "Session cleared"
 		return m, nil
 
-	case lower == "/cost":
+	case "cost":
 		usage := m.runtime.GetUsage()
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: usage.Render()})
 		return m, nil
 
-	case lower == "/compact":
+	case "compact":
 		before := len(m.runtime.GetSession())
 		m.runtime.CompactSession(10)
 		after := len(m.runtime.GetSession())
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: fmt.Sprintf("Compacted: %d → %d messages", before, after)})
 		return m, nil
 
-	case lower == "/status":
+	case "status":
 		cwd, _ := os.Getwd()
 		usage := m.runtime.GetUsage()
 		msgs := len(m.runtime.GetSession())
@@ -520,14 +529,14 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: info})
 		return m, nil
 
-	case lower == "/diff":
+	case "diff":
 		m.showDiff = !m.showDiff
 		if m.showDiff {
 			m.refreshDiff()
 		}
 		return m, nil
 
-	case lower == "/undo":
+	case "undo":
 		out, err := exec.Command("git", "stash", "push", "-m", "gocode-undo").CombinedOutput()
 		if err != nil {
 			m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Nothing to undo.", IsError: true})
@@ -536,7 +545,7 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		}
 		return m, nil
 
-	case lower == "/redo":
+	case "redo":
 		out, err := exec.Command("git", "stash", "pop").CombinedOutput()
 		if err != nil {
 			m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Nothing to redo.", IsError: true})
@@ -545,40 +554,24 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		}
 		return m, nil
 
-	case lower == "/help":
-		help := "Commands:\n" +
-			"  /help       Show this help\n" +
-			"  /exit       Quit session\n" +
-			"  /clear      Reset conversation\n" +
-			"  /compact    Compact history\n" +
-			"  /cost       Token usage & cost\n" +
-			"  /status     Session info\n" +
-			"  /diff       Toggle diff panel\n" +
-			"  /undo       Stash changes\n" +
-			"  /redo       Restore stash\n" +
-			"  /skill      List/activate skills\n" +
-			"  /model      Show current model\n" +
-			"  /doctor     Check environment\n" +
-			"  /connect    Provider setup\n" +
-			"  /share      Export session\n" +
-			"  /review     Review changes\n" +
-			"  /permissions Permission mode"
+	case "help":
+		help := "Commands:\n" + strings.Join(slashcmd.HelpLines(true), "\n")
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: help})
 		return m, nil
 
-	case lower == "/model":
+	case "model":
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Current model: " + m.config.Model})
 		return m, nil
 
-	case lower == "/connect":
+	case "connect":
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Providers:\n  1. Anthropic — export ANTHROPIC_API_KEY=...\n  2. OpenAI — export OPENAI_API_KEY=...\n  3. Google — export GEMINI_API_KEY=...\n  4. xAI — export XAI_API_KEY=..."})
 		return m, nil
 
-	case lower == "/permissions":
+	case "permissions":
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Permission mode: workspace-write (prompts before tool execution)"})
 		return m, nil
 
-	case lower == "/doctor":
+	case "doctor":
 		var lines []string
 		checks := []struct{ name, bin string }{
 			{"git", "git"}, {"go", "go"}, {"tmux", "tmux"}, {"ast-grep", "ast-grep"},
@@ -600,7 +593,7 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: strings.Join(lines, "\n")})
 		return m, nil
 
-	case lower == "/review":
+	case "review":
 		diff, _ := exec.Command("git", "diff").Output()
 		if len(diff) == 0 {
 			m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "No changes to review."})
@@ -613,8 +606,8 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		m.ctx, m.cancel = context.WithCancel(context.Background())
 		return m, m.sendMessage(reviewPrompt)
 
-	case strings.HasPrefix(lower, "/skill"):
-		arg := strings.TrimSpace(strings.TrimPrefix(lower, "/skill"))
+	case "skill":
+		arg := parsed.Arg
 		if arg == "" {
 			var lines []string
 			for _, s := range m.config.Skills {
@@ -630,6 +623,10 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 		return m, nil
 
 	default:
+		if known && !parsed.Command.InTUI() {
+			m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "/" + parsed.Command.Name + " is available in the REPL, not the TUI. Type /help for the commands here.", IsError: true})
+			return m, nil
+		}
 		// Unknown command — show as error
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: "Unknown command: " + text + ". Type /help for available commands.", IsError: true})
 		return m, nil

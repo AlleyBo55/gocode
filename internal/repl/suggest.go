@@ -1,15 +1,14 @@
 package repl
 
-import "strings"
+import (
+	"strings"
 
-// knownCommands is the set a typo is matched against. Keep in sync with
-// ParseSlashCommand and the /help list.
-var knownCommands = []string{
-	"help", "exit", "clear", "compact", "cost", "model", "skill", "plan",
-	"init-deep", "diff", "undo", "redo", "status", "review", "permissions",
-	"doctor", "connect", "share", "commit", "memory", "tasks", "worktree",
-	"voice", "ultraplan", "goal", "vim", "output-style",
-}
+	"github.com/AlleyBo55/gocode/internal/slashcmd"
+)
+
+// knownCommands is the set a typo is matched against: the shared
+// catalog, so it cannot drift from the parser or the /help list.
+var knownCommands = slashcmd.Names()
 
 // isLoneCommandToken reports whether input is a single "/word" with no spaces
 // and no inner slash — the shape of a mistyped command, as opposed to prose
