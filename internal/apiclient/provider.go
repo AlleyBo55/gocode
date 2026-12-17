@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // Provider is the core abstraction for LLM API communication.
@@ -29,7 +30,7 @@ func ResolveProvider(model string, apiKeyFlag string) (Provider, string, error) 
 
 	// If OPENAI_BASE_URL is set, always use OpenAI-compatible provider with that URL
 	// This enables Ollama, LM Studio, and any local/custom endpoint.
-	if baseURL := os.Getenv("OPENAI_BASE_URL"); baseURL != "" {
+	if baseURL := envutil.Get("OPENAI_BASE_URL"); baseURL != "" {
 		auth, err := ResolveAuthSource(ProviderOpenAi, apiKeyFlag)
 		if err != nil {
 			// For local models, auth may not be required

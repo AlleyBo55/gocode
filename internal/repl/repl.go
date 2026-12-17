@@ -22,6 +22,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/checkpoint"
 	"github.com/AlleyBo55/gocode/internal/customcmd"
 	"github.com/AlleyBo55/gocode/internal/dream"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 	"github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/memory"
@@ -411,14 +412,14 @@ func (r *REPL) Run(ctx context.Context) error {
 				}
 			}
 			for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY"} {
-				if os.Getenv(env) != "" {
+				if envutil.Set(env) {
 					fmt.Fprintf(r.writer, "  ✓ %s: set\n", env)
 				} else {
 					fmt.Fprintf(r.writer, "  - %s: not set\n", env)
 				}
 			}
 			// Check OPENAI_BASE_URL connectivity
-			if baseURL := os.Getenv("OPENAI_BASE_URL"); baseURL != "" {
+			if baseURL := envutil.Get("OPENAI_BASE_URL"); baseURL != "" {
 				fmt.Fprintf(r.writer, "  ℹ OPENAI_BASE_URL: %s\n", baseURL)
 				if _, _, err := apiclient.ResolveProvider(r.config.Model, ""); err == nil {
 					fmt.Fprintf(r.writer, "  ✓ Provider resolved for model %s\n", r.config.Model)
@@ -1192,14 +1193,8 @@ var noOverthinkRules string
 // appended so the agent adopts that role automatically.
 func BuildSystemPrompt(tools []apitypes.ToolDef, model string) string {
 	cwd, _ := os.Getwd()
-	osName := os.Getenv("OSTYPE")
-	if osName == "" {
-		osName = "unix"
-	}
-	shell := os.Getenv("SHELL")
-	if shell == "" {
-		shell = "/bin/bash"
-	}
+	osName := envutil.Or("OSTYPE", "unix")
+	shell := envutil.Or("SHELL", "/bin/bash")
 	currentDate := time.Now().Format("January 2, 2006")
 
 	var toolList strings.Builder

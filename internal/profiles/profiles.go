@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // Profile represents a provider launch profile.
@@ -82,7 +84,7 @@ func AutoDetect(goal string) Profile {
 	case envSet("OPENAI_BASE_URL"):
 		p.Provider = "local"
 		p.Model = "llama3.3:70b"
-		p.BaseURL = os.Getenv("OPENAI_BASE_URL")
+		p.BaseURL = envutil.Get("OPENAI_BASE_URL")
 	default:
 		p.Provider = "anthropic"
 		p.Model = "sonnet"
@@ -109,6 +111,5 @@ func recommendForGoal(goal, coding, latency, balanced string) string {
 }
 
 func envSet(key string) bool {
-	v := os.Getenv(key)
-	return v != ""
+	return envutil.Set(key)
 }

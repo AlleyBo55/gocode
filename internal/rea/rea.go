@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // Install describes a resolved REA install gocode can launch.
@@ -41,7 +43,7 @@ func Detect() (*Install, error) {
 // findScript searches a few sensible locations for scripts/rea.mjs.
 func findScript() (string, error) {
 	var candidates []string
-	if p := os.Getenv("GOCODE_REA_PATH"); p != "" {
+	if p := envutil.Get("GOCODE_REA_PATH"); p != "" {
 		if strings.HasSuffix(p, ".mjs") {
 			candidates = append(candidates, p)
 		} else {
@@ -73,7 +75,7 @@ func findScript() (string, error) {
 // findNode returns the first node binary that satisfies REA's engine range.
 func findNode() (string, string, error) {
 	var candidates []string
-	if p := os.Getenv("GOCODE_REA_NODE"); p != "" {
+	if p := envutil.Get("GOCODE_REA_NODE"); p != "" {
 		candidates = append(candidates, p)
 	}
 	if home, _ := os.UserHomeDir(); home != "" {

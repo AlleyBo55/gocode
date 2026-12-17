@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 	"github.com/AlleyBo55/gocode/internal/skills"
 )
 
@@ -591,7 +592,7 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 			}
 		}
 		for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY"} {
-			if os.Getenv(env) != "" {
+			if envutil.Set(env) {
 				lines = append(lines, "  ✓ "+env)
 			} else {
 				lines = append(lines, "  - "+env)

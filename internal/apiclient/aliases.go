@@ -1,8 +1,9 @@
 package apiclient
 
 import (
-	"os"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // ProviderKind identifies an LLM provider backend.
@@ -142,7 +143,7 @@ func RecommendModel(goal string) string {
 
 // isCustomBaseURL returns true if OPENAI_BASE_URL points to a non-default endpoint.
 func isCustomBaseURL() bool {
-	u := os.Getenv("OPENAI_BASE_URL")
+	u := envutil.Get("OPENAI_BASE_URL")
 	if u == "" {
 		return false
 	}
