@@ -144,7 +144,7 @@ type AstGrepTool struct {
 func (t *AstGrepTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	pattern, _ := params["pattern"].(string)
 	if pattern == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: pattern"}
+		return toolimpl.Fail("missing required param: pattern")
 	}
 
 	dir, _ := params["dir"].(string)
@@ -167,18 +167,18 @@ func (t *AstGrepTool) Execute(params map[string]interface{}) toolimpl.ToolResult
 	}
 
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 
 	if len(matches) == 0 {
-		return toolimpl.ToolResult{Success: true, Output: "No matches found."}
+		return toolimpl.OK("No matches found.")
 	}
 
 	out, err := json.Marshal(matches)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("marshalling results: %v", err)}
+		return toolimpl.Fail(fmt.Sprintf("marshalling results: %v", err))
 	}
-	return toolimpl.ToolResult{Success: true, Output: string(out)}
+	return toolimpl.OK(string(out))
 }
 
 // ---------------------------------------------------------------------------

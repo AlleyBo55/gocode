@@ -287,3 +287,16 @@ type ToolResult struct {
 	Output    string
 	IsError   bool
 }
+
+// OKResult is a successful tool result in the agent loop (IsError false).
+// Together with ErrorResult and ErrorResultFor it is the one place that
+// pairs Output with the IsError flag for this type.
+func OKResult(output string) ToolResult { return ToolResult{Output: output} }
+
+// ErrorResult is a failed tool result whose output is the error message.
+func ErrorResult(output string) ToolResult { return ToolResult{Output: output, IsError: true} }
+
+// ErrorResultFor is ErrorResult bound to the tool call it answers.
+func ErrorResultFor(toolUseID, output string) ToolResult {
+	return ToolResult{ToolUseID: toolUseID, Output: output, IsError: true}
+}

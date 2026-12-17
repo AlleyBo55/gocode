@@ -102,7 +102,7 @@ func (h *HashReadTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 		sb.WriteString(fmt.Sprintf("%d#%s| %s\n", lineNumbers[i], hash, content))
 	}
 
-	return toolimpl.ToolResult{Success: true, Output: sb.String()}
+	return toolimpl.OK(sb.String())
 }
 
 // HashEditTool wraps the existing FileEditTool, validating hashes before applying.
@@ -125,10 +125,7 @@ func (h *HashEditTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 	// Parse hash_refs: expects a JSON array of {line_number, hash} objects.
 	refs, err := parseHashRefs(hashRefsRaw)
 	if err != nil {
-		return toolimpl.ToolResult{
-			Success: false,
-			Error:   fmt.Sprintf("invalid hash_refs: %v", err),
-		}
+		return toolimpl.Fail(fmt.Sprintf("invalid hash_refs: %v", err))
 	}
 
 	if len(refs) == 0 {
@@ -138,23 +135,17 @@ func (h *HashEditTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 	// Read the current file to validate hashes
 	path, _ := params["path"].(string)
 	if path == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: path"}
+		return toolimpl.Fail("missing required param: path")
 	}
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return toolimpl.ToolResult{
-			Success: false,
-			Error:   fmt.Sprintf("reading file for hash validation: %v", err),
-		}
+		return toolimpl.Fail(fmt.Sprintf("reading file for hash validation: %v", err))
 	}
 
 	currentLines := strings.Split(string(data), "\n")
 	if err := ValidateEdit(currentLines, refs); err != nil {
-		return toolimpl.ToolResult{
-			Success: false,
-			Error:   fmt.Sprintf("hash validation failed: %v", err),
-		}
+		return toolimpl.Fail(fmt.Sprintf("hash validation failed: %v", err))
 	}
 
 	// Strip hash_refs from params before passing to inner tool

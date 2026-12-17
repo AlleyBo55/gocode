@@ -64,16 +64,16 @@ type NotebookEditTool struct{}
 func (t *NotebookEditTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	path, _ := params["path"].(string)
 	if path == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: path"}
+		return toolimpl.Fail("missing required parameter: path")
 	}
 	action, _ := params["action"].(string)
 	if action == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: action"}
+		return toolimpl.Fail("missing required parameter: action")
 	}
 
 	nb, err := ParseNotebook(path)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 
 	switch action {
@@ -86,27 +86,27 @@ func (t *NotebookEditTool) Execute(params map[string]interface{}) toolimpl.ToolR
 	case "reorder":
 		return t.reorderCell(nb, path, params)
 	default:
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("unknown action: %s", action)}
+		return toolimpl.Fail(fmt.Sprintf("unknown action: %s", action))
 	}
 }
 
 func (t *NotebookEditTool) editCell(nb *Notebook, path string, params map[string]interface{}) toolimpl.ToolResult {
 	idx, err := cellIndex(params, len(nb.Cells))
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 	newSource, ok := params["new_source"].(string)
 	if !ok {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: new_source"}
+		return toolimpl.Fail("missing required parameter: new_source")
 	}
 
 	// Preserve metadata and outputs, only change source
 	nb.Cells[idx].Source = splitSource(newSource)
 
 	if err := nb.WriteToFile(path); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: fmt.Sprintf("edited cell %d", idx)}
+	return toolimpl.OK(fmt.Sprintf("edited cell %d", idx))
 }
 
 func (t *NotebookEditTool) addCell(nb *Notebook, path string, params map[string]interface{}) toolimpl.ToolResult {
@@ -121,7 +121,7 @@ func (t *NotebookEditTool) addCell(nb *Notebook, path string, params map[string]
 		i, err := toInt(v)
 		if err == nil {
 			if i < 0 || i > len(nb.Cells) {
-				return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("cell index %d out of range (0..%d)", i, len(nb.Cells))}
+				return toolimpl.Fail(fmt.Sprintf("cell index %d out of range (0..%d)", i, len(nb.Cells)))
 			}
 			idx = i
 		}
@@ -142,38 +142,38 @@ func (t *NotebookEditTool) addCell(nb *Notebook, path string, params map[string]
 	nb.Cells[idx] = cell
 
 	if err := nb.WriteToFile(path); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: fmt.Sprintf("added %s cell at index %d", cellType, idx)}
+	return toolimpl.OK(fmt.Sprintf("added %s cell at index %d", cellType, idx))
 }
 
 func (t *NotebookEditTool) removeCell(nb *Notebook, path string, params map[string]interface{}) toolimpl.ToolResult {
 	idx, err := cellIndex(params, len(nb.Cells))
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 
 	nb.Cells = append(nb.Cells[:idx], nb.Cells[idx+1:]...)
 
 	if err := nb.WriteToFile(path); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: fmt.Sprintf("removed cell %d", idx)}
+	return toolimpl.OK(fmt.Sprintf("removed cell %d", idx))
 }
 
 func (t *NotebookEditTool) reorderCell(nb *Notebook, path string, params map[string]interface{}) toolimpl.ToolResult {
 	fromIdx, err := cellIndex(params, len(nb.Cells))
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 
 	newIdxVal, ok := params["new_index"]
 	if !ok {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: new_index for reorder"}
+		return toolimpl.Fail("missing required parameter: new_index for reorder")
 	}
 	newIdx, err := toInt(newIdxVal)
 	if err != nil || newIdx < 0 || newIdx >= len(nb.Cells) {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("new_index %v out of range (0..%d)", newIdxVal, len(nb.Cells)-1)}
+		return toolimpl.Fail(fmt.Sprintf("new_index %v out of range (0..%d)", newIdxVal, len(nb.Cells)-1))
 	}
 
 	cell := nb.Cells[fromIdx]
@@ -185,9 +185,9 @@ func (t *NotebookEditTool) reorderCell(nb *Notebook, path string, params map[str
 	nb.Cells[newIdx] = cell
 
 	if err := nb.WriteToFile(path); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: fmt.Sprintf("moved cell from %d to %d", fromIdx, newIdx)}
+	return toolimpl.OK(fmt.Sprintf("moved cell from %d to %d", fromIdx, newIdx))
 }
 
 // cellIndex extracts and validates the cell_index parameter.

@@ -427,9 +427,9 @@ func (r *ConversationRuntime) executeTool(tu toolUseInfo) apitypes.ToolResult {
 		// model exactly what went wrong instead, so it can resend.
 		r.toolCb.OnToolStart(tu.name, inputMap)
 		r.toolCb.OnToolEnd(tu.name, false)
-		return apitypes.ToolResult{ToolUseID: tu.id, IsError: true, Output: fmt.Sprintf(
+		return apitypes.ErrorResultFor(tu.id, fmt.Sprintf(
 			"Tool %s was not run: its arguments were not valid JSON (%s). "+
-				"Resend the call with a single JSON object that matches the tool's input schema.", tu.name, malformed)}
+				"Resend the call with a single JSON object that matches the tool's input schema.", tu.name, malformed))
 	}
 	inputStr, _ := json.Marshal(inputMap)
 
@@ -440,7 +440,7 @@ func (r *ConversationRuntime) executeTool(tu toolUseInfo) apitypes.ToolResult {
 	allowed, reason := r.permPolicy.Authorize(tu.name, string(inputStr))
 	if !allowed {
 		r.toolCb.OnToolEnd(tu.name, false)
-		return apitypes.ToolResult{ToolUseID: tu.id, Output: reason, IsError: true}
+		return apitypes.ErrorResultFor(tu.id, reason)
 	}
 
 	// Pre-tool hook
@@ -456,7 +456,7 @@ func (r *ConversationRuntime) executeTool(tu toolUseInfo) apitypes.ToolResult {
 		allowed, reason := r.permPolicy.Authorize(tu.name, string(escalateInput))
 		if !allowed {
 			r.toolCb.OnToolEnd(tu.name, false)
-			return apitypes.ToolResult{ToolUseID: tu.id, Output: reason, IsError: true}
+			return apitypes.ErrorResultFor(tu.id, reason)
 		}
 	}
 

@@ -40,15 +40,15 @@ func (t *SendMessageTool) ToolDef() models.ToolDefinition {
 func (t *SendMessageTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	to, _ := params["to"].(string)
 	if to == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: to"}
+		return toolimpl.Fail("missing required param: to")
 	}
 	message, _ := params["message"].(string)
 	if message == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: message"}
+		return toolimpl.Fail("missing required param: message")
 	}
 
 	if err := t.Swarm.SendMessage(t.FromName, to, message); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("failed to send message: %v", err)}
+		return toolimpl.Fail(fmt.Sprintf("failed to send message: %v", err))
 	}
 
 	data, _ := json.Marshal(map[string]string{
@@ -56,7 +56,7 @@ func (t *SendMessageTool) Execute(params map[string]interface{}) toolimpl.ToolRe
 		"from":   t.FromName,
 		"to":     to,
 	})
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 // RegisterSwarmTool registers the send_agent_message tool in the given registry.

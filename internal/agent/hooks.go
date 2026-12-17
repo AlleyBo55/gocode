@@ -59,5 +59,5 @@ func ToolResultFromHookDenial(toolUseID, toolName string, hookResult HookResult)
 			msg += m + "\n"
 		}
 	}
-	return apitypes.ToolResult{ToolUseID: toolUseID, Output: msg, IsError: true}
+	return apitypes.ErrorResultFor(toolUseID, msg)
 }

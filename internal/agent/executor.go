@@ -34,7 +34,7 @@ func (e *RegistryExecutor) Execute(name string, input map[string]interface{}) ap
 	// Serialize input to JSON for the existing toolimpl interface
 	payload, err := json.Marshal(input)
 	if err != nil {
-		return apitypes.ToolResult{Output: fmt.Sprintf("failed to serialize input: %v", err), IsError: true}
+		return apitypes.ErrorResult(fmt.Sprintf("failed to serialize input: %v", err))
 	}
 
 	result := e.implRegistry.ExecuteTool(name, string(payload))
@@ -43,9 +43,9 @@ func (e *RegistryExecutor) Execute(name string, input map[string]interface{}) ap
 		if errMsg == "" {
 			errMsg = result.Output
 		}
-		return apitypes.ToolResult{Output: errMsg, IsError: true}
+		return apitypes.ErrorResult(errMsg)
 	}
-	return apitypes.ToolResult{Output: result.Output, IsError: false}
+	return apitypes.OKResult(result.Output)
 }
 
 // ListTools converts all registered tool definitions to apitypes.ToolDef.
@@ -90,7 +90,7 @@ func (e *StaticExecutor) Register(name string, handler func(map[string]interface
 func (e *StaticExecutor) Execute(name string, input map[string]interface{}) apitypes.ToolResult {
 	handler, ok := e.handlers[strings.ToLower(name)]
 	if !ok {
-		return apitypes.ToolResult{Output: fmt.Sprintf("unknown tool: %s", name), IsError: true}
+		return apitypes.ErrorResult(fmt.Sprintf("unknown tool: %s", name))
 	}
 	return handler(input)
 }

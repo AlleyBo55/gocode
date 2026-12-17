@@ -16,7 +16,7 @@ type TaskCreateTool struct {
 func (t *TaskCreateTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	desc, _ := params["description"].(string)
 	if desc == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: description"}
+		return toolimpl.Fail("missing required param: description")
 	}
 	task, err := t.mgr.Create(desc, func(ctx context.Context, out *OutputBuffer) error {
 		// Default no-op work; real agent work would be injected at a higher level.
@@ -24,14 +24,14 @@ func (t *TaskCreateTool) Execute(params map[string]interface{}) toolimpl.ToolRes
 		return ctx.Err()
 	})
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 	data, _ := json.Marshal(map[string]string{
 		"id":          task.ID,
 		"description": task.Description,
 		"state":       string(task.State),
 	})
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 // TaskGetTool retrieves a task by ID.
@@ -42,11 +42,11 @@ type TaskGetTool struct {
 func (t *TaskGetTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	id, _ := params["id"].(string)
 	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+		return toolimpl.Fail("missing required param: id")
 	}
 	task, err := t.mgr.Get(id)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 	data, _ := json.Marshal(map[string]interface{}{
 		"id":          task.ID,
@@ -54,7 +54,7 @@ func (t *TaskGetTool) Execute(params map[string]interface{}) toolimpl.ToolResult
 		"state":       string(task.State),
 		"created_at":  task.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	})
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 // TaskListTool lists all tasks.
@@ -73,7 +73,7 @@ func (t *TaskListTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 		}
 	}
 	data, _ := json.Marshal(items)
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 // TaskOutputTool returns buffered output for a task.
@@ -84,14 +84,14 @@ type TaskOutputTool struct {
 func (t *TaskOutputTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	id, _ := params["id"].(string)
 	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+		return toolimpl.Fail("missing required param: id")
 	}
 	lines, err := t.mgr.Output(id)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 	data, _ := json.Marshal(lines)
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 // TaskStopTool cancels a running task.
@@ -102,12 +102,12 @@ type TaskStopTool struct {
 func (t *TaskStopTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	id, _ := params["id"].(string)
 	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+		return toolimpl.Fail("missing required param: id")
 	}
 	if err := t.mgr.Stop(id); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: fmt.Sprintf("task %s stopped", id)}
+	return toolimpl.OK(fmt.Sprintf("task %s stopped", id))
 }
 
 // TaskUpdateTool modifies a task's description.
@@ -118,16 +118,16 @@ type TaskUpdateTool struct {
 func (t *TaskUpdateTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	id, _ := params["id"].(string)
 	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+		return toolimpl.Fail("missing required param: id")
 	}
 	desc, _ := params["description"].(string)
 	if desc == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: description"}
+		return toolimpl.Fail("missing required param: description")
 	}
 	if err := t.mgr.Update(id, desc); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: fmt.Sprintf("task %s updated", id)}
+	return toolimpl.OK(fmt.Sprintf("task %s updated", id))
 }
 
 // RegisterTaskTools registers all six task tools in the given registry.
