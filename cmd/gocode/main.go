@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -38,6 +37,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/hashline"
 	"github.com/AlleyBo55/gocode/internal/hooks"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
+	"github.com/AlleyBo55/gocode/internal/linescan"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/mcp"
 	"github.com/AlleyBo55/gocode/internal/mcpclient"
@@ -713,7 +713,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 						fmt.Fprintf(os.Stderr, "  %d. %s  %s  %s\n", i+1, m.SessionID, dir, m.ModTime.Format("2006-01-02 15:04"))
 					}
 					fmt.Fprintf(os.Stderr, "Select session (1-%d): ", min(len(metas), 10))
-					scanner := bufio.NewScanner(os.Stdin)
+					scanner := linescan.New(os.Stdin)
 					if !scanner.Scan() {
 						return fmt.Errorf("no selection made")
 					}
@@ -843,7 +843,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			_ = trustedStore.Load()
 
 			prompter := &repl.TerminalPermissionPrompter{
-				Scanner: bufio.NewScanner(os.Stdin),
+				Scanner: linescan.New(os.Stdin),
 				Writer:  os.Stdout,
 				Trusted: trustedStore,
 			}
