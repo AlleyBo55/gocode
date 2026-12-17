@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 )
 
 // Install describes a resolved REA install gocode can launch.
@@ -110,7 +112,7 @@ func findNode() (string, string, error) {
 }
 
 func nodeVersion(nodePath string) (string, error) {
-	out, err := exec.Command(nodePath, "--version").Output()
+	out, err := capbuf.Output(exec.Command(nodePath, "--version"), capbuf.DefaultMax)
 	if err != nil {
 		return "", err
 	}

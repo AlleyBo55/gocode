@@ -1,7 +1,6 @@
 package toolimpl
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -17,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 	"github.com/AlleyBo55/gocode/internal/pdf"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
@@ -186,9 +186,13 @@ func (t *BashTool) Execute(params map[string]interface{}) ToolResult {
 	// A child that keeps stdout open (a dev server, "cmd &") must not hold
 	// the tool past its timeout.
 	cmd.WaitDelay = time.Second
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	// Capture is capped: output is truncated to MaxToolOutputBytes for
+	// the model anyway, and an uncapped buffer lets a command that prints
+	// for its whole timeout grow memory without limit first.
+	stdout := capbuf.New(1 << 20)
+	stderr := capbuf.New(256 << 10)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
 	err := cmd.Run()
 
@@ -202,6 +206,13 @@ func (t *BashTool) Execute(params map[string]interface{}) ToolResult {
 		}
 		sb.WriteString("STDERR:\n")
 		sb.WriteString(stderr.String())
+	}
+
+	if stdout.Truncated() || stderr.Truncated() {
+		if sb.Len() > 0 {
+			sb.WriteString("\n")
+		}
+		sb.WriteString(fmt.Sprintf("[gocode: command output exceeded the capture limit; %d bytes dropped]\n", stdout.Dropped()+stderr.Dropped()))
 	}
 
 	if err != nil {

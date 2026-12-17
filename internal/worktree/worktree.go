@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 )
 
 // Context holds the detected worktree context for the current instance.
@@ -79,7 +81,7 @@ func (m *Manager) Create(branch, path string) error {
 	}
 	cmd := exec.Command("git", "worktree", "add", path, branch)
 	cmd.Dir = m.RepoRoot
-	out, err := cmd.CombinedOutput()
+	out, err := capbuf.CombinedOutput(cmd, capbuf.DefaultMax)
 	if err != nil {
 		return fmt.Errorf("creating worktree: %s: %w", strings.TrimSpace(string(out)), err)
 	}
@@ -90,7 +92,7 @@ func (m *Manager) Create(branch, path string) error {
 func (m *Manager) List() ([]WorktreeInfo, error) {
 	cmd := exec.Command("git", "worktree", "list", "--porcelain")
 	cmd.Dir = m.RepoRoot
-	out, err := cmd.Output()
+	out, err := capbuf.Output(cmd, capbuf.DefaultMax)
 	if err != nil {
 		return nil, fmt.Errorf("listing worktrees: %w", err)
 	}
@@ -101,7 +103,7 @@ func (m *Manager) List() ([]WorktreeInfo, error) {
 func (m *Manager) Remove(path string) error {
 	cmd := exec.Command("git", "worktree", "remove", path)
 	cmd.Dir = m.RepoRoot
-	out, err := cmd.CombinedOutput()
+	out, err := capbuf.CombinedOutput(cmd, capbuf.DefaultMax)
 	if err != nil {
 		return fmt.Errorf("removing worktree: %s: %w", strings.TrimSpace(string(out)), err)
 	}
@@ -153,7 +155,7 @@ func Lock(worktreePath string) (release func(), err error) {
 
 // gitOutput runs a git command and returns trimmed stdout.
 func gitOutput(args ...string) (string, error) {
-	out, err := exec.Command("git", args...).Output()
+	out, err := capbuf.Output(exec.Command("git", args...), capbuf.DefaultMax)
 	if err != nil {
 		return "", err
 	}

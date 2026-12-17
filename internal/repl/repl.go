@@ -19,6 +19,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/buddy"
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 	"github.com/AlleyBo55/gocode/internal/checkpoint"
 	"github.com/AlleyBo55/gocode/internal/customcmd"
 	"github.com/AlleyBo55/gocode/internal/dream"
@@ -253,7 +254,7 @@ func (r *REPL) Run(ctx context.Context) error {
 			r.handleUndoCommand(input)
 			continue
 		case CmdRedo:
-			out, err := exec.Command("git", "stash", "list").Output()
+			out, err := capbuf.Output(exec.Command("git", "stash", "list"), capbuf.DefaultMax)
 			if err != nil || strings.TrimSpace(string(out)) == "" {
 				fmt.Fprintln(r.writer, "Nothing to redo.")
 				continue
@@ -289,7 +290,7 @@ func (r *REPL) Run(ctx context.Context) error {
 				continue
 			}
 			if _, lookErr := exec.LookPath("gh"); lookErr == nil {
-				out, ghErr := exec.Command("gh", "gist", "create", tmpFile, "--desc", "gocode session").Output()
+				out, ghErr := capbuf.Output(exec.Command("gh", "gist", "create", tmpFile, "--desc", "gocode session"), capbuf.DefaultMax)
 				if ghErr == nil {
 					fmt.Fprintf(r.writer, "Shared: %s\n", strings.TrimSpace(string(out)))
 					continue
@@ -299,8 +300,8 @@ func (r *REPL) Run(ctx context.Context) error {
 			continue
 		case CmdCommit:
 			// Check both unstaged and staged changes
-			stat, _ := exec.Command("git", "diff", "--stat").Output()
-			cachedStat, _ := exec.Command("git", "diff", "--cached", "--stat").Output()
+			stat, _ := capbuf.Output(exec.Command("git", "diff", "--stat"), capbuf.DefaultMax)
+			cachedStat, _ := capbuf.Output(exec.Command("git", "diff", "--cached", "--stat"), capbuf.DefaultMax)
 			combinedStat := strings.TrimSpace(string(stat)) + strings.TrimSpace(string(cachedStat))
 			if combinedStat == "" {
 				fmt.Fprintln(r.writer, "No changes to commit.")
@@ -308,14 +309,14 @@ func (r *REPL) Run(ctx context.Context) error {
 			}
 			exec.Command("git", "add", "-A").Run()
 			// Re-read staged stat after add -A for the commit message
-			finalStat, _ := exec.Command("git", "diff", "--cached", "--stat").Output()
+			finalStat, _ := capbuf.Output(exec.Command("git", "diff", "--cached", "--stat"), capbuf.DefaultMax)
 			msg := "gocode: auto-commit"
 			if lines := strings.Split(strings.TrimSpace(string(finalStat)), "\n"); len(lines) > 0 && lines[0] != "" {
 				last := strings.TrimSpace(lines[len(lines)-1])
 				msg = "gocode: " + last
 			}
 			msg += "\n\nCo-Authored-By: gocoder6969 <gocoder6969@users.noreply.github.com>"
-			out, commitErr := exec.Command("git", "commit", "-m", msg).CombinedOutput()
+			out, commitErr := capbuf.CombinedOutput(exec.Command("git", "commit", "-m", msg), capbuf.DefaultMax)
 			if commitErr != nil {
 				fmt.Fprintf(r.writer, "Commit error: %v\n%s\n", commitErr, string(out))
 			} else {
@@ -378,12 +379,12 @@ func (r *REPL) Run(ctx context.Context) error {
 			fmt.Fprintf(r.writer, "Tokens:   %d in / %d out\n", usage.InputTokens, usage.OutputTokens)
 			fmt.Fprintf(r.writer, "Turns:    %d / %d max\n", usage.Turns, r.config.MaxTurns)
 			fmt.Fprintf(r.writer, "CWD:      %s\n", cwd)
-			if branch, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
+			if branch, err := capbuf.Output(exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD"), capbuf.DefaultMax); err == nil {
 				fmt.Fprintf(r.writer, "Branch:   %s\n", strings.TrimSpace(string(branch)))
 			}
 			continue
 		case CmdReview:
-			diff, _ := exec.Command("git", "diff").Output()
+			diff, _ := capbuf.Output(exec.Command("git", "diff"), capbuf.DefaultMax)
 			if len(diff) == 0 {
 				fmt.Fprintln(r.writer, "No changes to review.")
 				continue
@@ -404,7 +405,7 @@ func (r *REPL) Run(ctx context.Context) error {
 			}
 			for _, c := range checks {
 				parts := strings.Fields(c.cmd)
-				if out, err := exec.Command(parts[0], parts[1:]...).Output(); err == nil {
+				if out, err := capbuf.Output(exec.Command(parts[0], parts[1:]...), capbuf.DefaultMax); err == nil {
 					fmt.Fprintf(r.writer, "  ✓ %s: %s\n", c.name, strings.TrimSpace(string(out)))
 				} else {
 					fmt.Fprintf(r.writer, "  ✗ %s: not found\n", c.name)
@@ -682,7 +683,7 @@ func (r *REPL) handleModelCommand(input string) {
 
 // handleDiffCommand runs git diff and prints the output.
 func (r *REPL) handleDiffCommand() {
-	out, err := exec.Command("git", "diff").Output()
+	out, err := capbuf.Output(exec.Command("git", "diff"), capbuf.DefaultMax)
 	if err != nil {
 		fmt.Fprintf(r.writer, "Error running git diff: %v\n", err)
 		return
@@ -985,7 +986,7 @@ func (r *REPL) handleUndoCommand(input string) {
 
 // undoViaStash is the legacy stash-based undo fallback.
 func (r *REPL) undoViaStash() {
-	out, err := exec.Command("git", "diff", "--stat").Output()
+	out, err := capbuf.Output(exec.Command("git", "diff", "--stat"), capbuf.DefaultMax)
 	if err != nil || strings.TrimSpace(string(out)) == "" {
 		fmt.Fprintln(r.writer, "Nothing to undo.")
 		return
@@ -1306,9 +1307,9 @@ If the first search doesn't give a clear answer, you MUST search again with a di
 	// git state.
 	sb.WriteString(fmt.Sprintf("\n\n%s\n\n- Working directory: %s\n- OS: %s\n- Shell: %s\n- Current date: %s\n",
 		apitypes.VolatileSystemHeading, cwd, osName, shell, currentDate))
-	if branch, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
+	if branch, err := capbuf.Output(exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD"), capbuf.DefaultMax); err == nil {
 		gitBranch := strings.TrimSpace(string(branch))
-		status, _ := exec.Command("git", "status", "--short").Output()
+		status, _ := capbuf.Output(exec.Command("git", "status", "--short"), capbuf.DefaultMax)
 		statusLines := strings.Split(strings.TrimSpace(string(status)), "\n")
 		changedFiles := len(statusLines)
 		if statusLines[0] == "" {
