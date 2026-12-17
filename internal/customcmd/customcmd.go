@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/homedir"
 )
 
 // Command represents a loaded custom slash command.
@@ -41,10 +43,12 @@ type Loader struct {
 // NewLoader creates a Loader with default directories.
 // projectDir is relative to the current working directory; userDir is under $HOME.
 func NewLoader() *Loader {
-	home, _ := os.UserHomeDir()
+	// userDir is "" when no home directory is known; loadDir treats it
+	// as absent instead of re-reading the project directory as "user".
+	userDir, _ := homedir.Join(".gocode", "commands")
 	return &Loader{
 		projectDir: filepath.Join(".gocode", "commands"),
-		userDir:    filepath.Join(home, ".gocode", "commands"),
+		userDir:    userDir,
 	}
 }
 
