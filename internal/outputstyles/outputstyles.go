@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // FormatFunc transforms agent output text according to a style.
@@ -102,7 +104,7 @@ func (r *Registry) LoadUserStyles(dir string) error {
 			continue
 		}
 		name := strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))
-		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		data, err := fileread.Read(filepath.Join(dir, e.Name()), fileread.ConfigMax)
 		if err != nil {
 			continue
 		}

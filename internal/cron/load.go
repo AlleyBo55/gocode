@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // persistedEntry mirrors the JSON shape written by ScheduleCronTool.persist().
@@ -22,7 +24,7 @@ type persistedEntry struct {
 // re-creates them in the scheduler. Returns the number of loaded schedules.
 func (s *Scheduler) LoadSchedules(dataDir string) (int, error) {
 	path := filepath.Join(dataDir, "cron.json")
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ConfigMax)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return 0, nil

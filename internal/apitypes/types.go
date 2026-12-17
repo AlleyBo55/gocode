@@ -4,9 +4,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // --- Request Types ---
@@ -57,7 +58,7 @@ func UserToolResult(toolUseID, content string, isError bool) InputMessage {
 
 // UserImageAndText creates a user message with an image and text.
 func UserImageAndText(text string, imagePath string) (InputMessage, error) {
-	data, err := os.ReadFile(imagePath)
+	data, err := fileread.Read(imagePath, fileread.ContentMax)
 	if err != nil {
 		return InputMessage{}, fmt.Errorf("reading image: %w", err)
 	}

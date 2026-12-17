@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Migration represents a single versioned migration step.
@@ -49,7 +51,7 @@ func (r *Runner) stateFile() string {
 
 func (r *Runner) loadState() (completedState, error) {
 	var state completedState
-	data, err := os.ReadFile(r.stateFile())
+	data, err := fileread.Read(r.stateFile(), fileread.ConfigMax)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return state, nil
@@ -168,7 +170,7 @@ func migrateRenameConfigPaths(baseDir string) error {
 // migrateUpdateModelAliases updates old model alias names in the settings file.
 func migrateUpdateModelAliases(baseDir string) error {
 	settingsPath := filepath.Join(baseDir, "settings.json")
-	data, err := os.ReadFile(settingsPath)
+	data, err := fileread.Read(settingsPath, fileread.ConfigMax)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil // nothing to migrate

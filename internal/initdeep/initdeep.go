@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // sourceExtensions lists file extensions considered "source code".
@@ -195,7 +197,7 @@ func buildAgentsMD(dirName string, sourceFiles []string, subDirs []string) strin
 // loadGitignore reads a .gitignore file and returns a list of non-empty,
 // non-comment patterns. Returns nil if the file doesn't exist.
 func loadGitignore(path string) []string {
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ConfigMax)
 	if err != nil {
 		return nil
 	}

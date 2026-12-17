@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Plugin represents an installable plugin.
@@ -80,7 +82,7 @@ func (pm *PluginManager) LoadAll() ([]Plugin, []error) {
 			continue
 		}
 		path := filepath.Join(pm.dir, entry.Name(), "plugin.json")
-		data, err := os.ReadFile(path)
+		data, err := fileread.Read(path, fileread.ConfigMax)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reading %s: %w", path, err))
 			continue

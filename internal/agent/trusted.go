@@ -9,6 +9,8 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // TrustedToolStore manages a persistent list of trusted tool patterns.
@@ -36,7 +38,7 @@ func NewTrustedToolStore(path string) *TrustedToolStore {
 
 // Load reads trusted patterns from disk.
 func (s *TrustedToolStore) Load() error {
-	data, err := os.ReadFile(s.path)
+	data, err := fileread.Read(s.path, fileread.ConfigMax)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil

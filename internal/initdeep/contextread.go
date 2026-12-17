@@ -2,9 +2,9 @@ package initdeep
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 
+	"github.com/AlleyBo55/gocode/internal/fileread"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -37,7 +37,7 @@ func (c *ContextAwareReadTool) Execute(params map[string]interface{}) toolimpl.T
 		return result
 	}
 
-	agentsContent, err := os.ReadFile(agentsPath)
+	agentsContent, err := fileread.Read(agentsPath, fileread.ConfigMax)
 	if err != nil {
 		// Can't read the file — return inner result unchanged.
 		return result

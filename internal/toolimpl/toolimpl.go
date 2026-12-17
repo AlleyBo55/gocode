@@ -17,6 +17,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/AlleyBo55/gocode/internal/fileread"
 	"github.com/AlleyBo55/gocode/internal/pdf"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
@@ -249,7 +250,7 @@ func (t *FileReadTool) Execute(params map[string]interface{}) ToolResult {
 		}
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ContentMax)
 	if err != nil {
 		return ToolResult{Success: false, Error: fmt.Sprintf("reading file: %v", err)}
 	}
@@ -327,7 +328,7 @@ func (t *FileEditTool) Execute(params map[string]interface{}) ToolResult {
 		return ToolResult{Success: false, Error: "missing required params: path, old_text"}
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ContentMax)
 	if err != nil {
 		return ToolResult{Success: false, Error: fmt.Sprintf("reading file: %v", err)}
 	}
@@ -531,7 +532,7 @@ func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 			return nil
 		}
 
-		data, err := os.ReadFile(path)
+		data, err := fileread.Read(path, 1024*1024)
 		if err != nil {
 			return nil
 		}

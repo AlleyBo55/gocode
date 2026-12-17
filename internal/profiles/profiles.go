@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Profile represents a provider launch profile.
@@ -22,7 +24,7 @@ func DefaultProfilePath() string {
 
 // LoadProfile reads a profile from disk.
 func LoadProfile(path string) (Profile, error) {
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ConfigMax)
 	if err != nil {
 		return Profile{}, err
 	}

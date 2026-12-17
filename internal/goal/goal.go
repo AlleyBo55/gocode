@@ -16,6 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Status is the lifecycle state of a goal.
@@ -57,7 +59,7 @@ func NewTracker(dir string) (*Tracker, error) {
 		return nil, err
 	}
 	t := &Tracker{path: filepath.Join(dir, "goal.json")}
-	data, err := os.ReadFile(t.path)
+	data, err := fileread.Read(t.path, fileread.ConfigMax)
 	if errors.Is(err, os.ErrNotExist) {
 		return t, nil
 	}

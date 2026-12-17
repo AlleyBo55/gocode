@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // SpecFile represents a single spec file.
@@ -62,7 +64,7 @@ func loadSpecFiles(dir string) ([]SpecFile, error) {
 			continue
 		}
 		path := filepath.Join(dir, entry.Name())
-		data, err := os.ReadFile(path)
+		data, err := fileread.Read(path, fileread.ConfigMax)
 		if err != nil {
 			return nil, fmt.Errorf("reading spec file %s: %w", path, err)
 		}

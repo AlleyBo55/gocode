@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	
+	"github.com/AlleyBo55/gocode/internal/fileread"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -119,7 +120,7 @@ func (s *SessionStore) Load(sessionID string) (StoredSession, error) {
 		return StoredSession{}, err
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ContentMax)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return StoredSession{}, fmt.Errorf("loading session %s: %w", sessionID, ErrSessionNotFound)
@@ -157,7 +158,7 @@ func (s *SessionStore) ListSessions() ([]SessionMeta, error) {
 		}
 
 		sessionID := strings.TrimSuffix(e.Name(), ".json")
-		data, err := os.ReadFile(filepath.Join(s.Dir, e.Name()))
+		data, err := fileread.Read(filepath.Join(s.Dir, e.Name()), fileread.ContentMax)
 		if err != nil {
 			continue
 		}

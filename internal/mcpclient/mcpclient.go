@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // --- JSON-RPC types (local to avoid circular imports with internal/mcp) ---
@@ -321,7 +322,7 @@ func NewManager(configPath string) (*Manager, error) {
 		servers: make(map[string]*ServerConn),
 	}
 
-	data, err := os.ReadFile(configPath)
+	data, err := fileread.Read(configPath, fileread.ConfigMax)
 	if err != nil {
 		if os.IsNotExist(err) {
 			// Use built-in defaults when no config file exists

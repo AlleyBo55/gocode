@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Provider is the core abstraction for LLM API communication.
@@ -155,7 +156,7 @@ func codexAuthPath() string {
 // backend's Responses API, which this provider does not speak, so it is
 // deliberately not read: a missing-credentials error is more useful than a 401.
 func readCodexApiKey(path string) string {
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ConfigMax)
 	if err != nil {
 		return ""
 	}
