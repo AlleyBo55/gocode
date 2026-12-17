@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -44,7 +45,7 @@ func ParseNotebookBytes(data []byte) (*Notebook, error) {
 
 // Serialize writes the notebook back to JSON bytes.
 func (nb *Notebook) Serialize() ([]byte, error) {
-	return json.MarshalIndent(nb, "", " ")
+	return jsonutil.MarshalIndent(nb)
 }
 
 // WriteToFile serializes and writes the notebook to a file.

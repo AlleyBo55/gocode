@@ -38,6 +38,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/hashline"
 	"github.com/AlleyBo55/gocode/internal/hooks"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/mcp"
 	"github.com/AlleyBo55/gocode/internal/mcpclient"
@@ -525,7 +526,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			result := engine.SubmitMessage(args[0], matchedCmds, matchedTools, nil)
 
 			if structuredOutput {
-				out, _ := json.MarshalIndent(result, "", "  ")
+				out, _ := jsonutil.MarshalIndent(result)
 				fmt.Println(string(out))
 			} else {
 				fmt.Println(result.Output)
@@ -986,7 +987,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			if err != nil {
 				return fmt.Errorf("no profile found (run 'gocode profile init'): %w", err)
 			}
-			data, _ := json.MarshalIndent(p, "", "  ")
+			data, _ := jsonutil.MarshalIndent(p)
 			fmt.Println(string(data))
 			return nil
 		},
@@ -997,7 +998,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 		Run: func(cmd *cobra.Command, args []string) {
 			goal, _ := cmd.Flags().GetString("goal")
 			p := profiles.Recommend(goal)
-			data, _ := json.MarshalIndent(p, "", "  ")
+			data, _ := jsonutil.MarshalIndent(p)
 			fmt.Println(string(data))
 		},
 	}
@@ -1014,7 +1015,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 				return err
 			}
 			fmt.Printf("Auto-detected profile saved to %s\n", path)
-			data, _ := json.MarshalIndent(p, "", "  ")
+			data, _ := jsonutil.MarshalIndent(p)
 			fmt.Println(string(data))
 			return nil
 		},
@@ -1410,7 +1411,7 @@ once per model. Pass --refresh to probe again.`,
 			if mkErr := os.MkdirAll(".gocode", 0o755); mkErr != nil {
 				return mkErr
 			}
-			data, _ := json.MarshalIndent(cfg, "", "  ")
+			data, _ := jsonutil.MarshalIndent(cfg)
 			if wErr := os.WriteFile(cfgPath, data, 0o644); wErr != nil {
 				return wErr
 			}
@@ -1530,7 +1531,7 @@ once per model. Pass --refresh to probe again.`,
 			if err != nil {
 				return err
 			}
-			data, err := json.MarshalIndent(s, "", "  ")
+			data, err := jsonutil.MarshalIndent(s)
 			if err != nil {
 				return err
 			}

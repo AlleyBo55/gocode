@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Task is a single task item.
@@ -55,7 +57,7 @@ func (s *Store) Save() error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(s.tasks, "", "  ")
+	data, err := jsonutil.MarshalIndent(s.tasks)
 	if err != nil {
 		return err
 	}

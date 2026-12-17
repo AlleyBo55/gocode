@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // AuthKey represents a remote access API key.
@@ -43,7 +45,7 @@ func (s *Store) Load() error {
 
 // Save writes keys to disk.
 func (s *Store) Save() error {
-	data, err := json.MarshalIndent(s.keys, "", "  ")
+	data, err := jsonutil.MarshalIndent(s.keys)
 	if err != nil {
 		return err
 	}

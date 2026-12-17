@@ -9,7 +9,8 @@ import (
 	"sort"
 	"strings"
 	"time"
-	
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -77,7 +78,7 @@ func (s *SessionStore) Save(session StoredSession) (string, error) {
 		return "", fmt.Errorf("creating session directory: %w", err)
 	}
 
-	data, err := json.MarshalIndent(session, "", "  ")
+	data, err := jsonutil.MarshalIndent(session)
 	if err != nil {
 		return "", fmt.Errorf("marshaling session %s: %w", session.SessionID, err)
 	}

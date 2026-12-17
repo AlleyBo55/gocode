@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Migration represents a single versioned migration step.
@@ -66,7 +68,7 @@ func (r *Runner) saveState(state completedState) error {
 	if err := os.MkdirAll(r.baseDir, 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(state, "", "  ")
+	data, err := jsonutil.MarshalIndent(state)
 	if err != nil {
 		return err
 	}
@@ -198,7 +200,7 @@ func migrateUpdateModelAliases(baseDir string) error {
 		return nil
 	}
 
-	out, err := json.MarshalIndent(settings, "", "  ")
+	out, err := jsonutil.MarshalIndent(settings)
 	if err != nil {
 		return err
 	}

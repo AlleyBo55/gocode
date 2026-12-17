@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Scope defines memory visibility.
@@ -78,7 +80,7 @@ func (s *Store) Save(entry MemoryEntry) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating memory dir: %w", err)
 	}
-	data, err := json.MarshalIndent(entry, "", "  ")
+	data, err := jsonutil.MarshalIndent(entry)
 	if err != nil {
 		return fmt.Errorf("marshaling memory entry: %w", err)
 	}
