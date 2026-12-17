@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // Command represents a loaded custom slash command.
@@ -43,8 +45,8 @@ type Loader struct {
 func NewLoader() *Loader {
 	home, _ := os.UserHomeDir()
 	return &Loader{
-		projectDir: filepath.Join(".gocode", "commands"),
-		userDir:    filepath.Join(home, ".gocode", "commands"),
+		projectDir: projdir.Commands(),
+		userDir:    projdir.UserCommands(home),
 	}
 }
 
