@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Plugin represents an installable plugin.
@@ -115,7 +117,7 @@ func (pm *PluginManager) Install(name string, plugin Plugin) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating plugin dir: %w", err)
 	}
-	data, err := json.MarshalIndent(plugin, "", "  ")
+	data, err := jsonutil.MarshalIndent(plugin)
 	if err != nil {
 		return fmt.Errorf("marshaling plugin: %w", err)
 	}

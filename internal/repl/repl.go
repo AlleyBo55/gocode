@@ -24,6 +24,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/dream"
 	"github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 	"github.com/AlleyBo55/gocode/internal/memory"
 	"github.com/AlleyBo55/gocode/internal/outputstyles"
 	"github.com/AlleyBo55/gocode/internal/skills"
@@ -278,7 +279,7 @@ func (r *REPL) Run(ctx context.Context) error {
 			fmt.Fprintln(r.writer, "Set your API key and restart gocode.")
 			continue
 		case CmdShare:
-			data, err := json.MarshalIndent(r.runtime.GetSession(), "", "  ")
+			data, err := jsonutil.MarshalIndent(r.runtime.GetSession())
 			if err != nil {
 				fmt.Fprintf(r.writer, "Error exporting session: %v\n", err)
 				continue

@@ -9,6 +9,8 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // TrustedToolStore manages a persistent list of trusted tool patterns.
@@ -55,7 +57,7 @@ func (s *TrustedToolStore) Save() error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(s.patterns, "", "  ")
+	data, err := jsonutil.MarshalIndent(s.patterns)
 	if err != nil {
 		return err
 	}

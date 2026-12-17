@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Profile represents a provider launch profile.
@@ -38,7 +40,7 @@ func SaveProfile(path string, p Profile) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(p, "", "  ")
+	data, err := jsonutil.MarshalIndent(p)
 	if err != nil {
 		return err
 	}

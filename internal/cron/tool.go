@@ -8,6 +8,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
@@ -158,7 +159,7 @@ func (t *ScheduleCronTool) persist() error {
 		}
 	}
 
-	data, err := json.MarshalIndent(entries, "", "  ")
+	data, err := jsonutil.MarshalIndent(entries)
 	if err != nil {
 		return fmt.Errorf("marshaling cron entries: %w", err)
 	}

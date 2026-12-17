@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Memory is a single key-value pair.
@@ -45,7 +47,7 @@ func (s *Store) Save() error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(s.memories, "", "  ")
+	data, err := jsonutil.MarshalIndent(s.memories)
 	if err != nil {
 		return err
 	}

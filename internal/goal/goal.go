@@ -16,6 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Status is the lifecycle state of a goal.
@@ -215,7 +217,7 @@ func (t *Tracker) Render() string {
 }
 
 func (t *Tracker) save() error {
-	data, err := json.MarshalIndent(t.goal, "", "  ")
+	data, err := jsonutil.MarshalIndent(t.goal)
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"sync"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // StructuredOutput is the JSON envelope for --output-format json.
@@ -93,7 +95,7 @@ func (w *Writer) Finalize(result string, usage UsageSummary) ([]byte, error) {
 	w.output.Usage = usage
 	w.mu.Unlock()
 
-	data, err := json.MarshalIndent(w.output, "", "  ")
+	data, err := jsonutil.MarshalIndent(w.output)
 	if err != nil {
 		return nil, fmt.Errorf("marshaling structured output: %w", err)
 	}

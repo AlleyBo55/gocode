@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/jsonutil"
 )
 
 // Store caches one Report per model in a JSON file, by default
@@ -66,7 +68,7 @@ func (s *Store) Put(r Report) error {
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(reports, "", "  ")
+	data, err := jsonutil.MarshalIndent(reports)
 	if err != nil {
 		return err
 	}
