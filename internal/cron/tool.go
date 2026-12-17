@@ -59,7 +59,7 @@ func (t *ScheduleCronTool) ToolDef() models.ToolDefinition {
 
 // Execute dispatches to create, delete, or list based on the action param.
 func (t *ScheduleCronTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	action, _ := params["action"].(string)
+	action := toolimpl.StringParam(params, "action")
 	switch action {
 	case "create":
 		return t.create(params)
@@ -73,13 +73,13 @@ func (t *ScheduleCronTool) Execute(params map[string]interface{}) toolimpl.ToolR
 }
 
 func (t *ScheduleCronTool) create(params map[string]interface{}) toolimpl.ToolResult {
-	expr, _ := params["expression"].(string)
-	if expr == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: expression"}
+	expr, missing, ok := toolimpl.RequireStringParam(params, "expression")
+	if !ok {
+		return missing
 	}
-	desc, _ := params["description"].(string)
-	if desc == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: description"}
+	desc, missing, ok := toolimpl.RequireStringParam(params, "description")
+	if !ok {
+		return missing
 	}
 
 	id, err := t.Scheduler.Create(expr, desc, true)
@@ -105,9 +105,9 @@ func (t *ScheduleCronTool) create(params map[string]interface{}) toolimpl.ToolRe
 }
 
 func (t *ScheduleCronTool) delete(params map[string]interface{}) toolimpl.ToolResult {
-	id, _ := params["id"].(string)
-	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+	id, missing, ok := toolimpl.RequireStringParam(params, "id")
+	if !ok {
+		return missing
 	}
 
 	if err := t.Scheduler.Delete(id); err != nil {

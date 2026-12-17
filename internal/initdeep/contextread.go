@@ -25,7 +25,7 @@ func (c *ContextAwareReadTool) Execute(params map[string]interface{}) toolimpl.T
 		return result
 	}
 
-	path, _ := params["path"].(string)
+	path := toolimpl.StringParam(params, "path")
 	if path == "" {
 		return result
 	}

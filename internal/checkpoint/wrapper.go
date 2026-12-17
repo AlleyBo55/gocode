@@ -26,9 +26,9 @@ func (w *CheckpointToolWrapper) Execute(params map[string]interface{}) toolimpl.
 	}
 
 	// Extract the file path from params for the checkpoint
-	path, _ := params["path"].(string)
+	path := toolimpl.StringParam(params, "path")
 	if path == "" {
-		path, _ = params["file_path"].(string)
+		path = toolimpl.StringParam(params, "file_path")
 	}
 	if path == "" {
 		return result

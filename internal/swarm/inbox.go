@@ -8,6 +8,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
 // MainAgent is the name the interactive session registers under. Sub-agents
@@ -74,8 +75,8 @@ func IsSwarmTool(name string) bool {
 func (s *SwarmManager) ExecuteTool(from, name string, input map[string]interface{}) (result apitypes.ToolResult, ok bool) {
 	switch strings.ToLower(name) {
 	case ToolSendMessage:
-		to, _ := input["to"].(string)
-		message, _ := input["message"].(string)
+		to := toolimpl.StringParam(input, "to")
+		message := toolimpl.StringParam(input, "message")
 		if to == "" || message == "" {
 			return apitypes.ToolResult{Output: "both \"to\" and \"message\" are required", IsError: true}, true
 		}

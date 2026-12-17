@@ -142,17 +142,17 @@ type AstGrepTool struct {
 }
 
 func (t *AstGrepTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	pattern, _ := params["pattern"].(string)
-	if pattern == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: pattern"}
+	pattern, missing, ok := toolimpl.RequireStringParam(params, "pattern")
+	if !ok {
+		return missing
 	}
 
-	dir, _ := params["dir"].(string)
+	dir := toolimpl.StringParam(params, "dir")
 	if dir == "" {
 		dir = "."
 	}
 
-	lang, _ := params["lang"].(string)
+	lang := toolimpl.StringParam(params, "lang")
 	replacement, hasReplace := params["replacement"].(string)
 
 	var (

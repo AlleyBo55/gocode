@@ -18,12 +18,12 @@ type EnterWorktreeTool struct {
 // Execute creates or enters a worktree for the given branch.
 // Params: "branch" (required), "path" (optional — defaults to <repoRoot>/.worktrees/<branch>).
 func (t *EnterWorktreeTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
-	branch, _ := params["branch"].(string)
-	if branch == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: branch"}
+	branch, missing, ok := toolimpl.RequireStringParam(params, "branch")
+	if !ok {
+		return missing
 	}
 
-	wtPath, _ := params["path"].(string)
+	wtPath := toolimpl.StringParam(params, "path")
 	if wtPath == "" {
 		wtPath = filepath.Join(t.Mgr.RepoRoot, ".worktrees", branch)
 	}

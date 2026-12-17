@@ -136,9 +136,9 @@ func (h *HashEditTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 	}
 
 	// Read the current file to validate hashes
-	path, _ := params["path"].(string)
-	if path == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: path"}
+	path, missing, ok := toolimpl.RequireStringParam(params, "path")
+	if !ok {
+		return missing
 	}
 
 	data, err := os.ReadFile(path)

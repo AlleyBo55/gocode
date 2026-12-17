@@ -384,7 +384,7 @@ func (s *MCPServer) executeGocodeTool(name string, args map[string]interface{}) 
 }
 
 func (s *MCPServer) execRoute(args map[string]interface{}) *MCPResponse {
-	prompt, _ := args["prompt"].(string)
+	prompt := toolimpl.StringParam(args, "prompt")
 	if prompt == "" {
 		return s.textResult(nil, true, "Error: missing required param: prompt")
 	}
@@ -407,7 +407,7 @@ func (s *MCPServer) execRoute(args map[string]interface{}) *MCPResponse {
 }
 
 func (s *MCPServer) execBootstrap(args map[string]interface{}) *MCPResponse {
-	prompt, _ := args["prompt"].(string)
+	prompt := toolimpl.StringParam(args, "prompt")
 	if prompt == "" {
 		return s.textResult(nil, true, "Error: missing required param: prompt")
 	}
@@ -418,7 +418,7 @@ func (s *MCPServer) execBootstrap(args map[string]interface{}) *MCPResponse {
 }
 
 func (s *MCPServer) execWorkspaceScan(args map[string]interface{}) *MCPResponse {
-	path, _ := args["path"].(string)
+	path := toolimpl.StringParam(args, "path")
 	if path == "" {
 		path = "internal"
 	}
@@ -450,7 +450,7 @@ func (s *MCPServer) execWorkspaceScan(args map[string]interface{}) *MCPResponse 
 }
 
 func (s *MCPServer) execSessionSave(args map[string]interface{}) *MCPResponse {
-	sessionID, _ := args["session_id"].(string)
+	sessionID := toolimpl.StringParam(args, "session_id")
 	if sessionID == "" {
 		return s.textResult(nil, true, "Error: missing required param: session_id")
 	}
@@ -459,7 +459,7 @@ func (s *MCPServer) execSessionSave(args map[string]interface{}) *MCPResponse {
 }
 
 func (s *MCPServer) execSessionLoad(args map[string]interface{}) *MCPResponse {
-	sessionID, _ := args["session_id"].(string)
+	sessionID := toolimpl.StringParam(args, "session_id")
 	if sessionID == "" {
 		return s.textResult(nil, true, "Error: missing required param: session_id")
 	}
@@ -490,7 +490,7 @@ func (s *MCPServer) execSessionLoad(args map[string]interface{}) *MCPResponse {
 }
 
 func (s *MCPServer) execListCommands(args map[string]interface{}) *MCPResponse {
-	query, _ := args["query"].(string)
+	query := toolimpl.StringParam(args, "query")
 	limit := intArg(args, "limit", 0)
 
 	var cmds []models.PortingModule
@@ -519,7 +519,7 @@ func (s *MCPServer) execListCommands(args map[string]interface{}) *MCPResponse {
 }
 
 func (s *MCPServer) execManifest(args map[string]interface{}) *MCPResponse {
-	path, _ := args["path"].(string)
+	path := toolimpl.StringParam(args, "path")
 	if path == "" {
 		path = "internal"
 	}
