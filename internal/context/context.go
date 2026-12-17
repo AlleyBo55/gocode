@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/walkskip"
 )
 
 // PortContext holds workspace scanning results for a porting project.
@@ -86,6 +88,9 @@ func countFiles(dir string, match func(string) bool) int {
 	_ = filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return nil // skip inaccessible entries
+		}
+		if info.IsDir() && path != dir && walkskip.Generated(info.Name()) {
+			return filepath.SkipDir
 		}
 		if !info.IsDir() && match(info.Name()) {
 			count++

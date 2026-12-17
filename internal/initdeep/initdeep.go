@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/walkskip"
 )
 
 // sourceExtensions lists file extensions considered "source code".
@@ -29,20 +31,12 @@ var sourceExtensions = map[string]bool{
 }
 
 // Generator scans a project and creates hierarchical AGENTS.md files.
-type Generator struct {
-	skipDirs map[string]bool
-}
+type Generator struct{}
 
-// NewGenerator creates a generator with default skip directories.
+// NewGenerator creates a generator. Generated and dependency directories
+// (walkskip.Generated) are skipped during the walk.
 func NewGenerator() *Generator {
-	return &Generator{
-		skipDirs: map[string]bool{
-			"node_modules": true,
-			"vendor":       true,
-			".git":         true,
-			"dist":         true,
-		},
-	}
+	return &Generator{}
 }
 
 // GenerateReport summarises what was created and what was skipped.
@@ -52,8 +46,8 @@ type GenerateReport struct {
 }
 
 // Generate walks the directory tree from root, creating AGENTS.md in each
-// directory that contains source files. It skips directories in the skipDirs
-// set and respects .gitignore patterns at the root level. Existing AGENTS.md
+// directory that contains source files. It skips generated/dependency
+// directories and respects .gitignore patterns at the root level. Existing AGENTS.md
 // files are preserved and recorded in the Skipped list.
 func (g *Generator) Generate(root string) (GenerateReport, error) {
 	root, err := filepath.Abs(root)
@@ -77,7 +71,7 @@ func (g *Generator) Generate(root string) (GenerateReport, error) {
 
 		// Get the directory name for skip-dir checks.
 		dirName := filepath.Base(path)
-		if g.skipDirs[dirName] && path != root {
+		if walkskip.Generated(dirName) && path != root {
 			return filepath.SkipDir
 		}
 
