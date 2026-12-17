@@ -541,12 +541,7 @@ func (r *ConversationRuntime) SummarizeAndReset(ctx context.Context) (string, er
 		return "Previous session was too large to summarize. Starting fresh.", nil
 	}
 
-	var summary string
-	for _, block := range resp.Content {
-		if block.Kind == "text" {
-			summary += block.Text
-		}
-	}
+	summary := resp.Text()
 
 	// Reset session with just the summary
 	r.session = []apitypes.InputMessage{

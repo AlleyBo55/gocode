@@ -214,7 +214,7 @@ func (p Prober) checkSystemPrompt(parent context.Context) (Check, apitypes.Usage
 		c.Detail = "request failed: " + err.Error()
 		return c, apitypes.Usage{}
 	}
-	reply := textOf(resp)
+	reply := strings.TrimSpace(resp.Text())
 	if strings.Contains(strings.ToUpper(reply), "PINEAPPLE") {
 		c.OK = true
 		c.Detail = "honoured"
@@ -241,7 +241,7 @@ func (p Prober) checkToolCall(parent context.Context) (Check, apitypes.Usage) {
 
 	calls := weatherCalls(resp)
 	if len(calls) == 0 {
-		c.Detail = fmt.Sprintf("no tool_use block (stop_reason=%s); replied %s", resp.StopReason, quoteShort(textOf(resp)))
+		c.Detail = fmt.Sprintf("no tool_use block (stop_reason=%s); replied %s", resp.StopReason, quoteShort(strings.TrimSpace(resp.Text())))
 		return c, resp.Usage
 	}
 	args := calls[0].Input
@@ -325,15 +325,6 @@ func weatherCalls(resp *apitypes.MessageResponse) []apitypes.OutputContentBlock 
 	return out
 }
 
-func textOf(resp *apitypes.MessageResponse) string {
-	var b strings.Builder
-	for _, block := range resp.Content {
-		if block.Kind == "text" {
-			b.WriteString(block.Text)
-		}
-	}
-	return strings.TrimSpace(b.String())
-}
 
 func quoteShort(s string) string {
 	s = strings.TrimSpace(s)

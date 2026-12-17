@@ -1302,12 +1302,7 @@ once per model. Pass --refresh to probe again.`,
 				}
 
 				// Extract result text from response
-				var resultText string
-				for _, block := range resp.Content {
-					if block.Kind == "text" {
-						resultText += block.Text
-					}
-				}
+				resultText := resp.Text()
 
 				usage := rt.GetUsage()
 				totalCost, _ := usage.Cost()
