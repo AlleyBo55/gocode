@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // ContentHash computes a deterministic 2-character base36 hash of trimmed line content.
@@ -228,13 +229,13 @@ func parseEditRefMap(m map[string]interface{}) (EditRef, error) {
 // RegisterHashlineTools replaces the filereadtool and fileedittool entries in
 // the registry with hash-annotating/validating wrappers around the originals.
 func RegisterHashlineTools(r *toolimpl.Registry) {
-	origRead := r.Get("filereadtool")
-	origEdit := r.Get("fileedittool")
+	origRead := r.Get(toolnames.FileRead)
+	origEdit := r.Get(toolnames.FileEdit)
 
 	if origRead != nil {
-		r.Set("filereadtool", &HashReadTool{Inner: origRead})
+		r.Set(toolnames.FileRead, &HashReadTool{Inner: origRead})
 	}
 	if origEdit != nil {
-		r.Set("fileedittool", &HashEditTool{Inner: origEdit})
+		r.Set(toolnames.FileEdit, &HashEditTool{Inner: origEdit})
 	}
 }

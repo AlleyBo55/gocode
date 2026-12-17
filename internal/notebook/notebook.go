@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // Notebook represents a parsed .ipynb file.
@@ -252,5 +253,5 @@ func toInt(v interface{}) (int, error) {
 // RegisterNotebookTool registers the NotebookEditTool in the registry,
 // replacing the existing notebookedittool alias.
 func RegisterNotebookTool(registry *toolimpl.Registry) {
-	registry.Set("notebookedittool", &NotebookEditTool{})
+	registry.Set(toolnames.NotebookEdit, &NotebookEditTool{})
 }

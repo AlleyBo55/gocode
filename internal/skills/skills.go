@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // Skill is a domain-tuned agent profile loaded from JSON.
@@ -61,14 +62,17 @@ func NewSkillLoader(dir string) *SkillLoader {
 
 // allFileTools is the standard set of file-related tool permissions.
 var allFileTools = []string{
-	"bashtool", "filereadtool", "fileedittool", "filewritetool",
-	"globtool", "greptool",
+	toolnames.Bash, toolnames.FileRead, toolnames.FileEdit, toolnames.FileWrite,
+	toolnames.Glob, toolnames.Grep,
 }
 
-// allTools is the full set of tool permissions (file tools + web/mcp).
+// allTools is the full set of tool permissions (file tools + web). It used
+// to grant "webtool" and "mcptool", names no registry contains, so skills
+// with the full set silently had no web tool; the real web tools are
+// WebFetch and WebSearch in the toolnames catalog.
 var allTools = []string{
-	"bashtool", "filereadtool", "fileedittool", "filewritetool",
-	"globtool", "greptool", "webtool", "mcptool",
+	toolnames.Bash, toolnames.FileRead, toolnames.FileEdit, toolnames.FileWrite,
+	toolnames.Glob, toolnames.Grep, toolnames.WebFetch, toolnames.WebSearch,
 }
 
 // defaultBuiltins returns the built-in skill definitions.
@@ -80,7 +84,7 @@ func defaultBuiltins() map[string]Skill {
 				"interactive rebase for clean history, and safe branch management. " +
 				"Always verify the current branch and status before making changes. " +
 				"Prefer small, focused commits over large monolithic ones.",
-			ToolPerms: []string{"bashtool", "filereadtool", "fileedittool"},
+			ToolPerms: []string{toolnames.Bash, toolnames.FileRead, toolnames.FileEdit},
 		},
 		"frontend-ui-ux": {
 			Name: "frontend-ui-ux",
@@ -88,7 +92,7 @@ func defaultBuiltins() map[string]Skill {
 				"understand the visual requirements before writing code. " +
 				"Prioritize accessibility, responsive design, and consistent styling. " +
 				"Use semantic HTML and modern CSS patterns.",
-			ToolPerms: []string{"filereadtool", "fileedittool", "filewritetool", "globtool", "greptool"},
+			ToolPerms: []string{toolnames.FileRead, toolnames.FileEdit, toolnames.FileWrite, toolnames.Glob, toolnames.Grep},
 		},
 		"nothing-design": {
 			Name: "nothing-design",
@@ -153,7 +157,7 @@ TESTING:
 - Test file next to source: foo.go -> foo_test.go.
 - Use t.Helper() in test helper functions. Use t.Cleanup() for teardown.
 - Test behavior, not implementation. Name tests TestFunction_Scenario_Expected.`,
-			ToolPerms: []string{"bashtool", "filereadtool", "fileedittool", "filewritetool", "greptool", "globtool"},
+			ToolPerms: []string{toolnames.Bash, toolnames.FileRead, toolnames.FileEdit, toolnames.FileWrite, toolnames.Grep, toolnames.Glob},
 		},
 		"clone-website": {
 			Name: "clone-website",
@@ -348,7 +352,7 @@ RECOVERY ACTIONS:
 - If confused about the codebase: suggest /init-deep to regenerate context.
 
 OUTPUT: A clear diagnosis of what went wrong and concrete next steps.`,
-			ToolPerms: []string{"bashtool", "filereadtool", "greptool", "globtool"},
+			ToolPerms: []string{toolnames.Bash, toolnames.FileRead, toolnames.Grep, toolnames.Glob},
 		},
 		"debug": {
 			Name: "debug",
@@ -479,7 +483,7 @@ RULES:
 - Present ALL proposals before making any changes.
 - Do NOT modify files without explicit user approval.
 - Ask about ambiguous entries — don't guess.`,
-			ToolPerms: []string{"filereadtool", "fileedittool", "filewritetool", "globtool", "greptool"},
+			ToolPerms: []string{toolnames.FileRead, toolnames.FileEdit, toolnames.FileWrite, toolnames.Glob, toolnames.Grep},
 		},
 		"skillify": {
 			Name: "skillify",
@@ -519,7 +523,7 @@ The system_prompt should include:
 STEP 4: CONFIRM AND SAVE
 Show the skill file content for review. Save after approval.
 Tell the user: where it was saved, how to invoke it (--skill <name>), that they can edit the JSON directly.`,
-			ToolPerms: []string{"filereadtool", "fileedittool", "filewritetool", "globtool", "greptool", "bashtool"},
+			ToolPerms: []string{toolnames.FileRead, toolnames.FileEdit, toolnames.FileWrite, toolnames.Glob, toolnames.Grep, toolnames.Bash},
 		},
 		"batch": {
 			Name: "batch",

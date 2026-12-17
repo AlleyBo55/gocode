@@ -8,17 +8,11 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/permissions"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // ErrToolNotFound is returned when a tool lookup fails.
 var ErrToolNotFound = errors.New("tool not found")
-
-// simpleToolNames defines the tools available in simple mode.
-var simpleToolNames = map[string]struct{}{
-	"bashtool":     {},
-	"filereadtool": {},
-	"fileedittool": {},
-}
 
 // ToolExecution holds the result of executing a tool.
 type ToolExecution struct {
@@ -170,10 +164,8 @@ func (tr *ToolRegistry) GetTools(simpleMode, includeMCP bool, pc permissions.Per
 		nameLower := strings.ToLower(tool.Name)
 		hintLower := strings.ToLower(tool.SourceHint)
 
-		if simpleMode {
-			if _, ok := simpleToolNames[nameLower]; !ok {
-				continue
-			}
+		if simpleMode && !toolnames.IsSimple(tool.Name) {
+			continue
 		}
 
 		if !includeMCP {

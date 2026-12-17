@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // TaskCreateTool spawns a new background task.
@@ -132,10 +133,10 @@ func (t *TaskUpdateTool) Execute(params map[string]interface{}) toolimpl.ToolRes
 
 // RegisterTaskTools registers all six task tools in the given registry.
 func RegisterTaskTools(registry *toolimpl.Registry, mgr *TaskManager) {
-	registry.Set("taskcreatetool", &TaskCreateTool{mgr: mgr})
-	registry.Set("taskgettool", &TaskGetTool{mgr: mgr})
-	registry.Set("tasklisttool", &TaskListTool{mgr: mgr})
-	registry.Set("taskoutputtool", &TaskOutputTool{mgr: mgr})
-	registry.Set("taskstoptool", &TaskStopTool{mgr: mgr})
-	registry.Set("taskupdatetool", &TaskUpdateTool{mgr: mgr})
+	registry.Set(toolnames.TaskCreate, &TaskCreateTool{mgr: mgr})
+	registry.Set(toolnames.TaskGet, &TaskGetTool{mgr: mgr})
+	registry.Set(toolnames.TaskList, &TaskListTool{mgr: mgr})
+	registry.Set(toolnames.TaskOutput, &TaskOutputTool{mgr: mgr})
+	registry.Set(toolnames.TaskStop, &TaskStopTool{mgr: mgr})
+	registry.Set(toolnames.TaskUpdate, &TaskUpdateTool{mgr: mgr})
 }

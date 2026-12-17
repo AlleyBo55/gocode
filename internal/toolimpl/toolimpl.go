@@ -19,6 +19,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/pdf"
 	"github.com/AlleyBo55/gocode/internal/textutil"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // ToolResult is the outcome of executing a tool.
@@ -41,16 +42,16 @@ type Registry struct {
 // NewRegistry creates a Registry with all built-in tool implementations.
 func NewRegistry() *Registry {
 	r := &Registry{executors: make(map[string]ToolExecutor)}
-	r.executors["bashtool"] = &BashTool{}
-	r.executors["filereadtool"] = &FileReadTool{}
-	r.executors["fileedittool"] = &FileEditTool{}
-	r.executors["filewritetool"] = &FileWriteTool{}
-	r.executors["globtool"] = &GlobTool{}
-	r.executors["greptool"] = &GrepTool{}
-	r.executors["listdirectorytool"] = &ListDirectoryTool{}
-	r.executors["webfetchtool"] = &WebFetchTool{}
-	r.executors["websearchtool"] = &WebSearchTool{}
-	r.executors["notebookedittool"] = &FileEditTool{} // .ipynb files are JSON
+	r.executors[toolnames.Bash] = &BashTool{}
+	r.executors[toolnames.FileRead] = &FileReadTool{}
+	r.executors[toolnames.FileEdit] = &FileEditTool{}
+	r.executors[toolnames.FileWrite] = &FileWriteTool{}
+	r.executors[toolnames.Glob] = &GlobTool{}
+	r.executors[toolnames.Grep] = &GrepTool{}
+	r.executors[toolnames.ListDirectory] = &ListDirectoryTool{}
+	r.executors[toolnames.WebFetch] = &WebFetchTool{}
+	r.executors[toolnames.WebSearch] = &WebSearchTool{}
+	r.executors[toolnames.NotebookEdit] = &FileEditTool{} // .ipynb files are JSON
 	return r
 }
 
@@ -92,15 +93,6 @@ func (r *Registry) ExecuteTool(name, payload string) ToolResult {
 // why it is not larger.
 const MaxToolOutputBytes = 40_000
 
-// truncationHints tell the model how to get at the part it needs, per tool.
-var truncationHints = map[string]string{
-	"bashtool":     "Narrow the command (grep, head, tail, --quiet), or redirect output to a file and read the part you need.",
-	"filereadtool": "Use start_line and end_line to read a specific range.",
-	"greptool":     "Use a more specific pattern or an include filter.",
-	"globtool":     "Use a narrower pattern or path.",
-	"webfetchtool": "Fetch a more specific URL.",
-}
-
 // TruncateOutput bounds a tool result to MaxToolOutputBytes, preferring to
 // cut on line boundaries and telling the model what was dropped and how to
 // ask for it.
@@ -123,7 +115,7 @@ func TruncateOutput(toolName, out string) string {
 	tail = trimPartialRunePrefix(tail)
 	omitted := out[len(head) : len(out)-len(tail)]
 
-	hint := truncationHints[strings.ToLower(toolName)]
+	hint := toolnames.TruncationHint(toolName)
 	if hint != "" {
 		hint = " " + hint
 	}

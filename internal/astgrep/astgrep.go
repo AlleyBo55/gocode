@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // Match represents a single ast-grep match result.
@@ -187,5 +188,5 @@ func (t *AstGrepTool) Execute(params map[string]interface{}) toolimpl.ToolResult
 
 // RegisterAstGrepTool registers the ast_grep tool in the given registry.
 func RegisterAstGrepTool(r *toolimpl.Registry) {
-	r.Set("ast_grep", &AstGrepTool{Engine: &Engine{}})
+	r.Set(toolnames.AstGrep, &AstGrepTool{Engine: &Engine{}})
 }

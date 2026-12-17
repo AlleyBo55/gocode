@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // Manager tracks tmux sessions created during a conversation.
@@ -270,8 +271,8 @@ func (t *TmuxKillTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 // RegisterTmuxTools registers all four tmux tools in the given registry,
 // each backed by the provided Manager instance.
 func RegisterTmuxTools(r *toolimpl.Registry, mgr *Manager) {
-	r.Set("tmux_create", &TmuxCreateTool{Mgr: mgr})
-	r.Set("tmux_send", &TmuxSendTool{Mgr: mgr})
-	r.Set("tmux_read", &TmuxReadTool{Mgr: mgr})
-	r.Set("tmux_kill", &TmuxKillTool{Mgr: mgr})
+	r.Set(toolnames.TmuxCreate, &TmuxCreateTool{Mgr: mgr})
+	r.Set(toolnames.TmuxSend, &TmuxSendTool{Mgr: mgr})
+	r.Set(toolnames.TmuxRead, &TmuxReadTool{Mgr: mgr})
+	r.Set(toolnames.TmuxKill, &TmuxKillTool{Mgr: mgr})
 }

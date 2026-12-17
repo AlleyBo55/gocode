@@ -8,6 +8,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // MainAgent is the name the interactive session registers under. Sub-agents
@@ -38,8 +39,8 @@ func FormatInbox(msgs []SwarmMessage) []string {
 
 // Tool names offered to every agent in the swarm.
 const (
-	ToolSendMessage = "send_agent_message"
-	ToolListAgents  = "list_agents"
+	ToolSendMessage = toolnames.SendAgentMessage
+	ToolListAgents  = toolnames.ListAgents
 )
 
 // ToolDefs are the swarm tools as the model sees them. The description names

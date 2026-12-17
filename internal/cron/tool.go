@@ -10,6 +10,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // cronEntry is the JSON-serializable form of a scheduled cron task.
@@ -30,7 +31,7 @@ type ScheduleCronTool struct {
 // ToolDef returns the tool definition for schedule_cron.
 func (t *ScheduleCronTool) ToolDef() models.ToolDefinition {
 	return models.ToolDefinition{
-		Name:        "schedule_cron",
+		Name:        toolnames.ScheduleCron,
 		Description: "Create, delete, or list scheduled cron jobs. Supports standard 5-field cron expressions.",
 		InputSchema: models.InputSchema{
 			Type: "object",
@@ -176,5 +177,5 @@ func (t *ScheduleCronTool) persist() error {
 
 // RegisterCronTool registers the schedule_cron tool in the given registry.
 func RegisterCronTool(registry *toolimpl.Registry, scheduler *Scheduler, dataDir string) {
-	registry.Set("schedule_cron", &ScheduleCronTool{Scheduler: scheduler, DataDir: dataDir})
+	registry.Set(toolnames.ScheduleCron, &ScheduleCronTool{Scheduler: scheduler, DataDir: dataDir})
 }
