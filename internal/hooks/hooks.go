@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 )
 
 // HookConfig is the top-level hooks configuration from .gocode/hooks.json.
@@ -209,7 +210,7 @@ func (r *ShellHookRunner) executeHook(h HookDef, toolName string, input map[stri
 		cmd.Env = append(cmd.Env, "GOCODE_TOOL_ERROR=true")
 	}
 
-	stdout, err := cmd.Output()
+	stdout, err := capbuf.Output(cmd, capbuf.DefaultMax)
 	exitCode := 0
 	if err != nil {
 		if ctx.Err() == context.DeadlineExceeded {

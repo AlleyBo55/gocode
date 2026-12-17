@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 )
 
 // ANSI color codes — Go brand palette
@@ -51,7 +53,7 @@ func PrintBanner(w io.Writer, cfg BannerConfig) {
 
 	// Get git branch
 	branch := ""
-	if out, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
+	if out, err := capbuf.Output(exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD"), capbuf.DefaultMax); err == nil {
 		branch = strings.TrimSpace(string(out))
 	}
 

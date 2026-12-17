@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 )
 
 // PrefetchResult holds the result of a single prefetch operation.
@@ -149,7 +151,7 @@ func BuildWorkspaceSetup() WorkspaceSetup {
 
 // detectGoVersion runs "go version" and returns the output, or "unknown" on failure.
 func detectGoVersion() string {
-	out, err := exec.Command("go", "version").Output()
+	out, err := capbuf.Output(exec.Command("go", "version"), capbuf.DefaultMax)
 	if err != nil {
 		return "unknown"
 	}

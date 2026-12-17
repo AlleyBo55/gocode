@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"sync"
 
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -62,9 +63,10 @@ func (e *Engine) Search(pattern string, dir string, lang string) ([]Match, error
 	}
 
 	cmd := exec.Command(e.binPath, args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout := capbuf.New(capbuf.LargeMax)
+	stderr := capbuf.New(capbuf.DefaultMax)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
 	if err := cmd.Run(); err != nil {
 		// ast-grep exits 0 on success (matches or no matches) and non-zero on
@@ -91,9 +93,10 @@ func (e *Engine) Replace(pattern string, replacement string, dir string, lang st
 	}
 
 	cmd := exec.Command(e.binPath, args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout := capbuf.New(capbuf.LargeMax)
+	stderr := capbuf.New(capbuf.DefaultMax)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
 	if err := cmd.Run(); err != nil {
 		if stdout.Len() == 0 {

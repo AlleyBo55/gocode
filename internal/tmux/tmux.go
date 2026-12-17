@@ -1,13 +1,13 @@
 package tmux
 
 import (
-	"bytes"
 	"fmt"
 	"os/exec"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -62,8 +62,8 @@ func (m *Manager) Create(name string, initialCmd string) error {
 	}
 
 	cmd := exec.Command(m.binPath, args...)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	stderr := capbuf.New(capbuf.DefaultMax)
+	cmd.Stderr = stderr
 
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("creating tmux session %q: %s", name, strings.TrimSpace(stderr.String()))
@@ -91,8 +91,8 @@ func (m *Manager) Send(name string, command string) (string, error) {
 
 	// Send the command
 	sendCmd := exec.Command(m.binPath, "send-keys", "-t", name, command, "Enter")
-	var stderr bytes.Buffer
-	sendCmd.Stderr = &stderr
+	stderr := capbuf.New(capbuf.DefaultMax)
+	sendCmd.Stderr = stderr
 	if err := sendCmd.Run(); err != nil {
 		return "", fmt.Errorf("sending command to tmux session %q: %s", name, strings.TrimSpace(stderr.String()))
 	}
@@ -119,9 +119,10 @@ func (m *Manager) Read(name string) (string, error) {
 	}
 
 	cmd := exec.Command(m.binPath, "capture-pane", "-t", name, "-p")
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	stdout := capbuf.New(capbuf.DefaultMax)
+	stderr := capbuf.New(capbuf.DefaultMax)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
 	if err := cmd.Run(); err != nil {
 		return "", fmt.Errorf("reading tmux session %q: %s", name, strings.TrimSpace(stderr.String()))
@@ -144,8 +145,8 @@ func (m *Manager) Kill(name string) error {
 	}
 
 	cmd := exec.Command(m.binPath, "kill-session", "-t", name)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	stderr := capbuf.New(capbuf.DefaultMax)
+	cmd.Stderr = stderr
 
 	if err := cmd.Run(); err != nil {
 		// Mark as dead regardless — the session may have already exited

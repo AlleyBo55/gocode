@@ -28,6 +28,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/bootstrap"
 	"github.com/AlleyBo55/gocode/internal/bridge"
 	"github.com/AlleyBo55/gocode/internal/buddy"
+	"github.com/AlleyBo55/gocode/internal/capbuf"
 	"github.com/AlleyBo55/gocode/internal/commandgraph"
 	"github.com/AlleyBo55/gocode/internal/commands"
 	"github.com/AlleyBo55/gocode/internal/cron"
@@ -1044,7 +1045,7 @@ once per model. Pass --refresh to probe again.`,
 			}
 			for _, c := range checks {
 				parts := strings.Fields(c.cmd)
-				if out, err := exec.Command(parts[0], parts[1:]...).Output(); err == nil {
+				if out, err := capbuf.Output(exec.Command(parts[0], parts[1:]...), capbuf.DefaultMax); err == nil {
 					fmt.Printf("  ✓ %s: %s\n", c.name, strings.TrimSpace(string(out)))
 				} else {
 					fmt.Printf("  ✗ %s: not found\n", c.name)
@@ -1572,11 +1573,11 @@ once per model. Pass --refresh to probe again.`,
 			if _, err := exec.LookPath("gh"); err != nil {
 				return fmt.Errorf("requires gh CLI: https://cli.github.com")
 			}
-			diff, _ := exec.Command("git", "diff", "main...HEAD", "--stat").Output()
+			diff, _ := capbuf.Output(exec.Command("git", "diff", "main...HEAD", "--stat"), capbuf.DefaultMax)
 			if len(diff) > 0 {
 				fmt.Printf("Changes:\n%s\n", string(diff))
 			}
-			out, err := exec.Command("gh", "pr", "create", "--fill").CombinedOutput()
+			out, err := capbuf.CombinedOutput(exec.Command("gh", "pr", "create", "--fill"), capbuf.DefaultMax)
 			fmt.Print(string(out))
 			return err
 		},
@@ -1587,7 +1588,7 @@ once per model. Pass --refresh to probe again.`,
 		Use:   "github",
 		Short: "GitHub integration — list issues and PRs",
 		Run: func(cmd *cobra.Command, args []string) {
-			out, err := exec.Command("gh", "issue", "list", "--limit", "10").Output()
+			out, err := capbuf.Output(exec.Command("gh", "issue", "list", "--limit", "10"), capbuf.DefaultMax)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Requires gh CLI: https://cli.github.com\n")
 				return
