@@ -19,6 +19,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/pdf"
 	"github.com/AlleyBo55/gocode/internal/textutil"
+	"github.com/AlleyBo55/gocode/internal/walkskip"
 )
 
 // ToolResult is the outcome of executing a tool.
@@ -401,8 +402,8 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 			return nil // skip errors
 		}
 		if d.IsDir() {
-			// Skip hidden directories
-			if strings.HasPrefix(d.Name(), ".") && path != basePath {
+			// Skip hidden and generated/dependency directories
+			if walkskip.SkipDir(d.Name()) && path != basePath {
 				return filepath.SkipDir
 			}
 			return nil
@@ -508,7 +509,7 @@ func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 
 	err := filepath.WalkDir(searchPath, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
-			if d != nil && d.IsDir() && strings.HasPrefix(d.Name(), ".") && path != searchPath {
+			if d != nil && d.IsDir() && walkskip.SkipDir(d.Name()) && path != searchPath {
 				return filepath.SkipDir
 			}
 			return nil
@@ -624,8 +625,8 @@ func (t *ListDirectoryTool) listRecursive(basePath string) ToolResult {
 		if count >= maxEntries {
 			return filepath.SkipAll
 		}
-		// Skip hidden directories (except root)
-		if d.IsDir() && strings.HasPrefix(d.Name(), ".") && path != basePath {
+		// Skip hidden and generated/dependency directories (except root)
+		if d.IsDir() && walkskip.SkipDir(d.Name()) && path != basePath {
 			return filepath.SkipDir
 		}
 

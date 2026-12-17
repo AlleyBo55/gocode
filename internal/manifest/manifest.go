@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/walkskip"
 )
 
 // PortManifest holds the result of scanning a source directory.
@@ -34,6 +35,9 @@ func BuildPortManifest(srcDir string) (*PortManifest, error) {
 	err = filepath.Walk(srcDir, func(path string, fi os.FileInfo, err error) error {
 		if err != nil {
 			return nil
+		}
+		if fi.IsDir() && path != srcDir && walkskip.Generated(fi.Name()) {
+			return filepath.SkipDir
 		}
 		if fi.IsDir() || !strings.HasSuffix(fi.Name(), ".go") {
 			return nil
