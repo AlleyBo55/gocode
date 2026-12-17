@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/AlleyBo55/gocode/internal/fileread"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -26,7 +27,7 @@ type Cell struct {
 
 // ParseNotebook reads and parses a .ipynb file.
 func ParseNotebook(path string) (*Notebook, error) {
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ContentMax)
 	if err != nil {
 		return nil, fmt.Errorf("reading notebook: %w", err)
 	}

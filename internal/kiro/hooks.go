@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // HookWhen defines when a hook triggers.
@@ -51,7 +53,7 @@ func LoadHooks(dir string) ([]HookDefinition, error) {
 		if ext != ".json" {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
+		data, err := fileread.Read(filepath.Join(dir, entry.Name()), fileread.ConfigMax)
 		if err != nil {
 			return nil, fmt.Errorf("reading hook %s: %w", entry.Name(), err)
 		}

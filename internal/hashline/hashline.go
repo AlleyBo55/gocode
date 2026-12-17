@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/crc32"
-	"os"
 	"strconv"
 	"strings"
 
+	"github.com/AlleyBo55/gocode/internal/fileread"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -141,7 +141,7 @@ func (h *HashEditTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 		return toolimpl.ToolResult{Success: false, Error: "missing required param: path"}
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := fileread.Read(path, fileread.ContentMax)
 	if err != nil {
 		return toolimpl.ToolResult{
 			Success: false,

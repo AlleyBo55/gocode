@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Command represents a loaded custom slash command.
@@ -144,7 +146,7 @@ func loadDir(dir, source string) ([]Command, error) {
 			continue
 		}
 		path := filepath.Join(dir, entry.Name())
-		data, err := os.ReadFile(path)
+		data, err := fileread.Read(path, fileread.ConfigMax)
 		if err != nil {
 			continue // skip unreadable files
 		}

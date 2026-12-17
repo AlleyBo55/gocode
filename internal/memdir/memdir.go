@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Scope defines memory visibility.
@@ -102,7 +104,7 @@ func (s *Store) Load(scope Scope) ([]MemoryEntry, error) {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		data, err := fileread.Read(filepath.Join(dir, e.Name()), fileread.ConfigMax)
 		if err != nil {
 			continue // skip unreadable files
 		}

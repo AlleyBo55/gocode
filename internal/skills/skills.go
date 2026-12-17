@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Skill is a domain-tuned agent profile loaded from JSON.
@@ -602,7 +603,7 @@ func (l *SkillLoader) LoadAll() ([]Skill, []error) {
 			continue
 		}
 		path := filepath.Join(l.dir, entry.Name())
-		data, err := os.ReadFile(path)
+		data, err := fileread.Read(path, fileread.ConfigMax)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reading %s: %w", path, err))
 			continue

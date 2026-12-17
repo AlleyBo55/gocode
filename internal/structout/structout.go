@@ -3,8 +3,9 @@ package structout
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"sync"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // StructuredOutput is the JSON envelope for --output-format json.
@@ -50,7 +51,7 @@ func NewWriter(schemaPath string) *Writer {
 		},
 	}
 	if schemaPath != "" {
-		data, err := os.ReadFile(schemaPath)
+		data, err := fileread.Read(schemaPath, fileread.ConfigMax)
 		if err == nil {
 			var s map[string]interface{}
 			if jsonErr := json.Unmarshal(data, &s); jsonErr == nil {

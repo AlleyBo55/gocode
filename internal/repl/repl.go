@@ -22,6 +22,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/checkpoint"
 	"github.com/AlleyBo55/gocode/internal/customcmd"
 	"github.com/AlleyBo55/gocode/internal/dream"
+	"github.com/AlleyBo55/gocode/internal/fileread"
 	"github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/memory"
@@ -1276,7 +1277,7 @@ If the first search doesn't give a clear answer, you MUST search again with a di
 	// Load project config (CLAUDE.md or GOCODE.md)
 	if !SkipProjectConfig {
 		for _, name := range []string{"GOCODE.md", "CLAUDE.md"} {
-			if data, err := os.ReadFile(name); err == nil {
+			if data, err := fileread.Read(name, fileread.ConfigMax); err == nil {
 				sb.WriteString("\n\n# Project Instructions (from " + name + ")\n\n")
 				sb.WriteString(string(data))
 				break

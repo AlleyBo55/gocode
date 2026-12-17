@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // AuthKey represents a remote access API key.
@@ -30,7 +32,7 @@ func NewStore(path string) *Store {
 
 // Load reads keys from disk.
 func (s *Store) Load() error {
-	data, err := os.ReadFile(s.path)
+	data, err := fileread.Read(s.path, fileread.ConfigMax)
 	if err != nil {
 		if os.IsNotExist(err) {
 			s.keys = nil

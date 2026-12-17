@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/fileread"
 )
 
 // Store caches one Report per model in a JSON file, by default
@@ -28,7 +30,7 @@ func (s *Store) Path() string { return s.path }
 // error; a corrupt file is an error, so a bad write cannot masquerade as
 // "never probed".
 func (s *Store) Load() (map[string]Report, error) {
-	data, err := os.ReadFile(s.path)
+	data, err := fileread.Read(s.path, fileread.ConfigMax)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return map[string]Report{}, nil

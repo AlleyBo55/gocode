@@ -34,6 +34,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/doctor"
 	"github.com/AlleyBo55/gocode/internal/editorcompat"
 	"github.com/AlleyBo55/gocode/internal/execution"
+	"github.com/AlleyBo55/gocode/internal/fileread"
 	goalpkg "github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/hashline"
 	"github.com/AlleyBo55/gocode/internal/hooks"
@@ -1170,7 +1171,7 @@ once per model. Pass --refresh to probe again.`,
 			home, _ := os.UserHomeDir()
 			for _, histFile := range []string{".bash_history", ".zsh_history"} {
 				histPath := filepath.Join(home, histFile)
-				if data, err := os.ReadFile(histPath); err == nil {
+				if data, err := fileread.Read(histPath, fileread.ConfigMax); err == nil {
 					content := string(data)
 					for _, key := range []string{"ANTHROPIC_API_KEY=", "OPENAI_API_KEY=", "GEMINI_API_KEY="} {
 						if strings.Contains(content, key) {
@@ -1396,7 +1397,7 @@ once per model. Pass --refresh to probe again.`,
 
 			cfgPath := filepath.Join(".gocode", "mcp.json")
 			var cfg mcpclient.ClientConfig
-			if data, rerr := os.ReadFile(cfgPath); rerr == nil {
+			if data, rerr := fileread.Read(cfgPath, fileread.ConfigMax); rerr == nil {
 				_ = json.Unmarshal(data, &cfg)
 			}
 			kept := make([]mcpclient.ServerDef, 0, len(cfg.Servers)+1)
@@ -1544,7 +1545,7 @@ once per model. Pass --refresh to probe again.`,
 		Short: "Import a session JSON file",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			data, err := os.ReadFile(args[0])
+			data, err := fileread.Read(args[0], fileread.ContentMax)
 			if err != nil {
 				return fmt.Errorf("reading file: %w", err)
 			}
@@ -1656,7 +1657,7 @@ once per model. Pass --refresh to probe again.`,
 		Short: "Install a plugin from a local directory",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			data, err := os.ReadFile(filepath.Join(args[0], "plugin.json"))
+			data, err := fileread.Read(filepath.Join(args[0], "plugin.json"), fileread.ConfigMax)
 			if err != nil {
 				return fmt.Errorf("reading plugin.json: %w", err)
 			}
