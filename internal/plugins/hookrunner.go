@@ -1,6 +1,9 @@
 package plugins
 
-import "github.com/AlleyBo55/gocode/internal/agent"
+import (
+	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/textutil"
+)
 
 // PluginHookRunner wraps plugin hooks into the agent.HookRunner interface.
 type PluginHookRunner struct {
@@ -28,9 +31,7 @@ func (r *PluginHookRunner) PreToolUse(toolName string, input map[string]interfac
 			case "deny":
 				denied = true
 				msg := h.Message
-				if msg == "" {
-					msg = "Plugin " + p.Name + " denied tool " + toolName
-				}
+				msg = textutil.FirstNonEmpty(msg, "Plugin " + p.Name + " denied tool " + toolName)
 				messages = append(messages, msg)
 			case "log":
 				if h.Message != "" {

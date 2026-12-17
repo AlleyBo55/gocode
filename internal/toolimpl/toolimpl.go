@@ -391,9 +391,7 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 	}
 
 	basePath, _ := params["path"].(string)
-	if basePath == "" {
-		basePath = "."
-	}
+	basePath = textutil.FirstNonEmpty(basePath, ".")
 
 	var matches []string
 	err := filepath.WalkDir(basePath, func(path string, d fs.DirEntry, err error) error {
@@ -496,9 +494,7 @@ func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 	}
 
 	searchPath, _ := params["path"].(string)
-	if searchPath == "" {
-		searchPath = "."
-	}
+	searchPath = textutil.FirstNonEmpty(searchPath, ".")
 
 	include, _ := params["include"].(string)
 	patternLower := strings.ToLower(pattern)
@@ -569,9 +565,7 @@ type ListDirectoryTool struct{}
 
 func (t *ListDirectoryTool) Execute(params map[string]interface{}) ToolResult {
 	path, _ := params["path"].(string)
-	if path == "" {
-		path = "."
-	}
+	path = textutil.FirstNonEmpty(path, ".")
 
 	recursive := false
 	if v, ok := params["recursive"]; ok {
@@ -1060,9 +1054,7 @@ func searchHackerNews(ctx context.Context, query string) (string, error) {
 	var sb strings.Builder
 	for _, h := range hn.Hits {
 		link := h.URL
-		if link == "" {
-			link = fmt.Sprintf("https://news.ycombinator.com/item?id=%s", h.ObjectID)
-		}
+		link = textutil.FirstNonEmpty(link, fmt.Sprintf("https://news.ycombinator.com/item?id=%s", h.ObjectID))
 		sb.WriteString(fmt.Sprintf("▲%d 💬%d  %s\n  %s\n", h.Points, h.NumComments, h.Title, link))
 	}
 	return sb.String(), nil

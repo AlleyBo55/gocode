@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/AlleyBo55/gocode/internal/textutil"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -111,9 +112,7 @@ func (t *NotebookEditTool) editCell(nb *Notebook, path string, params map[string
 
 func (t *NotebookEditTool) addCell(nb *Notebook, path string, params map[string]interface{}) toolimpl.ToolResult {
 	cellType, _ := params["cell_type"].(string)
-	if cellType == "" {
-		cellType = "code"
-	}
+	cellType = textutil.FirstNonEmpty(cellType, "code")
 	newSource, _ := params["new_source"].(string)
 
 	idx := len(nb.Cells) // default: append

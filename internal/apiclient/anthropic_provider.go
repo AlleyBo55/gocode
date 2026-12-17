@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 const (
@@ -29,9 +30,7 @@ type AnthropicProvider struct {
 // NewAnthropicProvider creates a new Anthropic provider.
 func NewAnthropicProvider(auth apitypes.AuthSource) *AnthropicProvider {
 	baseURL := os.Getenv("ANTHROPIC_BASE_URL")
-	if baseURL == "" {
-		baseURL = defaultBaseURL
-	}
+	baseURL = textutil.FirstNonEmpty(baseURL, defaultBaseURL)
 	return &AnthropicProvider{
 		BaseURL: baseURL,
 		Auth:    auth,
@@ -56,9 +55,7 @@ func (p *AnthropicProvider) SendMessage(ctx context.Context, req apitypes.Messag
 	if err := json.NewDecoder(resp.Body).Decode(&msgResp); err != nil {
 		return nil, apitypes.WrapJson(err)
 	}
-	if msgResp.RequestID == "" {
-		msgResp.RequestID = requestID
-	}
+	msgResp.RequestID = textutil.FirstNonEmpty(msgResp.RequestID, requestID)
 	return &msgResp, nil
 }
 

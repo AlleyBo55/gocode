@@ -32,3 +32,18 @@ func Truncate(s string, max int) string {
 	}
 	return string([]rune(s)[:max-ellipsis]) + Ellipsis
 }
+
+// FirstNonEmpty returns value when it is non-empty, and fallback otherwise.
+// It is the one spelling of the "default when blank" rule that callers used
+// to hand-write as `if x == "" { x = fallback }`: a blank model name, base
+// URL, directory, description or theme colour takes its default, and any
+// non-empty value — including whitespace-only text, which the hand-written
+// checks also kept — passes through untouched. The fallback is an ordinary
+// argument, so callers pass only values that are safe to evaluate eagerly
+// (literals, constants, fields and pure joins/formatting).
+func FirstNonEmpty(value, fallback string) string {
+	if value == "" {
+		return fallback
+	}
+	return value
+}

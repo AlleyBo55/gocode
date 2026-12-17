@@ -34,6 +34,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/doctor"
 	"github.com/AlleyBo55/gocode/internal/editorcompat"
 	"github.com/AlleyBo55/gocode/internal/execution"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 	goalpkg "github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/hashline"
 	"github.com/AlleyBo55/gocode/internal/hooks"
@@ -703,13 +704,9 @@ so. With nothing set up at all, it prints three ways to get started.`,
 							break
 						}
 						dir := m.WorkingDir
-						if dir == "" {
-							dir = "(unknown)"
-						}
+						dir = textutil.FirstNonEmpty(dir, "(unknown)")
 						summary := m.Summary
-						if summary == "" {
-							summary = "(no messages)"
-						}
+						summary = textutil.FirstNonEmpty(summary, "(no messages)")
 						fmt.Fprintf(os.Stderr, "  %d. %s  %s  %s\n", i+1, m.SessionID, dir, m.ModTime.Format("2006-01-02 15:04"))
 					}
 					fmt.Fprintf(os.Stderr, "Select session (1-%d): ", min(len(metas), 10))
@@ -927,9 +924,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 
 			// Wire buddy into REPL banner
 			userID := os.Getenv("USER")
-			if userID == "" {
-				userID = "default"
-			}
+			userID = textutil.FirstNonEmpty(userID, "default")
 			r.SetBuddy(buddy.RollCompanion(userID))
 
 			// Wire the persistent goal tracker for /goal support.

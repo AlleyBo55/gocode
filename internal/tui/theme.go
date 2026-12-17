@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // Theme defines customizable TUI colors.
@@ -54,24 +56,12 @@ func LoadTheme(name string) Theme {
 			}
 			// Fill missing fields from golang default
 			def := BuiltinThemes["golang"]
-			if t.Primary == "" {
-				t.Primary = def.Primary
-			}
-			if t.Secondary == "" {
-				t.Secondary = def.Secondary
-			}
-			if t.Accent == "" {
-				t.Accent = def.Accent
-			}
-			if t.Background == "" {
-				t.Background = def.Background
-			}
-			if t.Text == "" {
-				t.Text = def.Text
-			}
-			if t.Dim == "" {
-				t.Dim = def.Dim
-			}
+			t.Primary = textutil.FirstNonEmpty(t.Primary, def.Primary)
+			t.Secondary = textutil.FirstNonEmpty(t.Secondary, def.Secondary)
+			t.Accent = textutil.FirstNonEmpty(t.Accent, def.Accent)
+			t.Background = textutil.FirstNonEmpty(t.Background, def.Background)
+			t.Text = textutil.FirstNonEmpty(t.Text, def.Text)
+			t.Dim = textutil.FirstNonEmpty(t.Dim, def.Dim)
 			return t
 		}
 	}

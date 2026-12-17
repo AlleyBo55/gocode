@@ -6,6 +6,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // UsageTracker accumulates token usage across turns, in total and per model.
@@ -51,9 +52,7 @@ func (u *UsageTracker) AddForModel(model string, usage apitypes.Usage) {
 	u.Turns++
 
 	model = strings.TrimSpace(model)
-	if model == "" {
-		model = unknownModel
-	}
+	model = textutil.FirstNonEmpty(model, unknownModel)
 	if u.PerModel == nil {
 		u.PerModel = make(map[string]*ModelUsage)
 	}

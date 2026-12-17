@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // Memory is a single key-value pair.
@@ -22,9 +24,7 @@ type Store struct {
 
 // NewStore creates a new memory store at the given path.
 func NewStore(path string) *Store {
-	if path == "" {
-		path = filepath.Join(".gocode", "memory.json")
-	}
+	path = textutil.FirstNonEmpty(path, filepath.Join(".gocode", "memory.json"))
 	return &Store{path: path}
 }
 

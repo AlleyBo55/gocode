@@ -9,6 +9,8 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // TrustedToolStore manages a persistent list of trusted tool patterns.
@@ -28,9 +30,7 @@ type TrustedToolStore struct {
 
 // NewTrustedToolStore creates a store backed by a JSON file.
 func NewTrustedToolStore(path string) *TrustedToolStore {
-	if path == "" {
-		path = filepath.Join(".gocode", "trusted_tools.json")
-	}
+	path = textutil.FirstNonEmpty(path, filepath.Join(".gocode", "trusted_tools.json"))
 	return &TrustedToolStore{path: path}
 }
 
