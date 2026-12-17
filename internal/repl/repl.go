@@ -1165,10 +1165,8 @@ func RunOneShot(ctx context.Context, rt *agent.ConversationRuntime, prompt strin
 	if err != nil {
 		return err
 	}
-	for _, block := range resp.Content {
-		if block.Kind == "text" {
-			fmt.Fprintln(w, block.Text)
-		}
+	if text := resp.Text(); text != "" {
+		fmt.Fprintln(w, text)
 	}
 	return nil
 }

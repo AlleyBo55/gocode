@@ -166,6 +166,31 @@ func (r *MessageResponse) TotalTokens() int {
 	return r.Usage.TotalTokens()
 }
 
+// Text returns the response's text blocks joined with newlines, skipping
+// empty and non-text blocks. A nil response yields "".
+//
+// This is the one place that decides how a response becomes plain text.
+// Callers used to each re-implement it and disagreed: some joined blocks
+// with a newline and skipped empty ones, some concatenated with no
+// separator at all (gluing the end of one block to the start of the
+// next), one kept empty blocks so an empty block between two text
+// blocks produced a blank line and a trailing one a trailing
+// newline, and one dereferenced the response with no nil check
+// while its twins guarded. Joining the non-empty text blocks is the
+// behaviour the planner, ultraplan and dream paths already relied on.
+func (r *MessageResponse) Text() string {
+	if r == nil {
+		return ""
+	}
+	var parts []string
+	for _, block := range r.Content {
+		if block.Kind == "text" && block.Text != "" {
+			parts = append(parts, block.Text)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
 // OutputContentBlock is a union type with Kind discriminator.
 // Kind: "text", "tool_use", "thinking", "redacted_thinking"
 type OutputContentBlock struct {

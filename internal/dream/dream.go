@@ -212,13 +212,7 @@ func (d *Dreamer) Dream(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("dream failed: %w", err)
 	}
 
-	var parts []string
-	for _, block := range resp.Content {
-		if block.Kind == "text" && block.Text != "" {
-			parts = append(parts, block.Text)
-		}
-	}
-	return strings.Join(parts, "\n"), nil
+	return resp.Text(), nil
 }
 
 // DreamBackground runs the dream cycle in a background goroutine.

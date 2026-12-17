@@ -8,7 +8,6 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
-	"github.com/AlleyBo55/gocode/internal/apitypes"
 )
 
 const plannerSystemPrompt = `You are a planning agent. Your job is to help the user create a structured plan before any code execution begins.
@@ -72,7 +71,7 @@ func (p *PlannerAgent) Plan(ctx context.Context, task string, askUser QuestionCa
 		return nil, fmt.Errorf("planner: failed to get questions: %w", err)
 	}
 
-	responseText := extractText(resp)
+	responseText := resp.Text()
 	questions := parseQuestions(responseText)
 
 	// Step 2: If there are questions, ask the user and collect answers
@@ -94,7 +93,7 @@ func (p *PlannerAgent) Plan(ctx context.Context, task string, askUser QuestionCa
 		if err != nil {
 			return nil, fmt.Errorf("planner: failed to get plan: %w", err)
 		}
-		responseText = extractText(resp)
+		responseText = resp.Text()
 	}
 
 	// Step 4: Parse the plan document from the response
@@ -106,16 +105,6 @@ func (p *PlannerAgent) Plan(ctx context.Context, task string, askUser QuestionCa
 	return plan, nil
 }
 
-// extractText concatenates all text blocks from a message response.
-func extractText(resp *apitypes.MessageResponse) string {
-	var parts []string
-	for _, block := range resp.Content {
-		if block.Kind == "text" && block.Text != "" {
-			parts = append(parts, block.Text)
-		}
-	}
-	return strings.Join(parts, "\n")
-}
 
 // parseQuestions extracts questions from the LLM response.
 // Questions are lines starting with "? " or numbered lines containing "?".

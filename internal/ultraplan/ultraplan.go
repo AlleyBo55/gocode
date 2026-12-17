@@ -19,7 +19,6 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
-	"github.com/AlleyBo55/gocode/internal/apitypes"
 )
 
 // DefaultTimeout is the maximum wall-clock time for an ULTRAPLAN session.
@@ -127,7 +126,7 @@ func (p *Planner) Plan(ctx context.Context, task string) (string, error) {
 		return "", fmt.Errorf("ultraplan failed: %w", err)
 	}
 
-	return extractText(resp), nil
+	return resp.Text(), nil
 }
 
 // PlanBackground runs the planning session in a background goroutine.
@@ -148,16 +147,3 @@ type Result struct {
 	Err    error
 }
 
-// extractText collects all text blocks from a response.
-func extractText(resp *apitypes.MessageResponse) string {
-	if resp == nil {
-		return ""
-	}
-	var parts []string
-	for _, block := range resp.Content {
-		if block.Kind == "text" && block.Text != "" {
-			parts = append(parts, block.Text)
-		}
-	}
-	return strings.Join(parts, "\n")
-}

@@ -154,7 +154,7 @@ func (o *Orchestrator) delegate(ctx context.Context, agentName string, task stri
 	if err != nil {
 		return "", instance, fmt.Errorf("sub-agent %q failed: %w", instance, err)
 	}
-	return extractTextOutput(resp), instance, nil
+	return resp.Text(), instance, nil
 }
 
 // nextInstanceName gives each spawn of a profile its own swarm identity:
@@ -326,22 +326,6 @@ func resolveModel(def SubAgentDef, _ apiclient.Provider) string {
 	return ""
 }
 
-// extractTextOutput collects all text blocks from a MessageResponse.
-func extractTextOutput(resp *apitypes.MessageResponse) string {
-	if resp == nil {
-		return ""
-	}
-	var text string
-	for _, block := range resp.Content {
-		if block.Kind == "text" {
-			if text != "" {
-				text += "\n"
-			}
-			text += block.Text
-		}
-	}
-	return text
-}
 
 // toSet converts a string slice to a map for O(1) lookups.
 func toSet(items []string) map[string]bool {

@@ -34,8 +34,8 @@ func TestHasKeyword(t *testing.T) {
 
 func TestExtractText(t *testing.T) {
 	// nil response
-	if got := extractText(nil); got != "" {
-		t.Errorf("extractText(nil) = %q, want empty", got)
+	if got := (*apitypes.MessageResponse)(nil).Text(); got != "" {
+		t.Errorf("(*apitypes.MessageResponse)(nil).Text() = %q, want empty", got)
 	}
 }
 
@@ -46,9 +46,9 @@ func TestExtractText_WithContent(t *testing.T) {
 				{Kind: "text", Text: "hello world"},
 			},
 		}
-		got := extractText(resp)
+		got := resp.Text()
 		if got != "hello world" {
-			t.Errorf("extractText = %q, want %q", got, "hello world")
+			t.Errorf("Text() = %q, want %q", got, "hello world")
 		}
 	})
 
@@ -59,10 +59,10 @@ func TestExtractText_WithContent(t *testing.T) {
 				{Kind: "text", Text: "line two"},
 			},
 		}
-		got := extractText(resp)
+		got := resp.Text()
 		want := "line one\nline two"
 		if got != want {
-			t.Errorf("extractText = %q, want %q", got, want)
+			t.Errorf("Text() = %q, want %q", got, want)
 		}
 	})
 
@@ -74,10 +74,10 @@ func TestExtractText_WithContent(t *testing.T) {
 				{Kind: "text", Text: "after"},
 			},
 		}
-		got := extractText(resp)
+		got := resp.Text()
 		want := "before\nafter"
 		if got != want {
-			t.Errorf("extractText = %q, want %q", got, want)
+			t.Errorf("Text() = %q, want %q", got, want)
 		}
 	})
 
@@ -89,9 +89,9 @@ func TestExtractText_WithContent(t *testing.T) {
 				{Kind: "text", Text: ""},
 			},
 		}
-		got := extractText(resp)
+		got := resp.Text()
 		if got != "only this" {
-			t.Errorf("extractText = %q, want %q", got, "only this")
+			t.Errorf("Text() = %q, want %q", got, "only this")
 		}
 	})
 
@@ -99,9 +99,9 @@ func TestExtractText_WithContent(t *testing.T) {
 		resp := &apitypes.MessageResponse{
 			Content: []apitypes.OutputContentBlock{},
 		}
-		got := extractText(resp)
+		got := resp.Text()
 		if got != "" {
-			t.Errorf("extractText = %q, want empty", got)
+			t.Errorf("Text() = %q, want empty", got)
 		}
 	})
 }
