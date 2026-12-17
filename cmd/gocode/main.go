@@ -33,6 +33,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/cron"
 	"github.com/AlleyBo55/gocode/internal/doctor"
 	"github.com/AlleyBo55/gocode/internal/editorcompat"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 	"github.com/AlleyBo55/gocode/internal/execution"
 	goalpkg "github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/hashline"
@@ -926,10 +927,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			r.SetOutputStyle(outputStyle)
 
 			// Wire buddy into REPL banner
-			userID := os.Getenv("USER")
-			if userID == "" {
-				userID = "default"
-			}
+			userID := envutil.Or("USER", "default")
 			r.SetBuddy(buddy.RollCompanion(userID))
 
 			// Wire the persistent goal tracker for /goal support.
@@ -1053,13 +1051,13 @@ once per model. Pass --refresh to probe again.`,
 			for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY",
 				"OPENROUTER_API_KEY", "TOGETHER_API_KEY", "GROQ_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY",
 				"NOVITA_API_KEY", "AZURE_OPENAI_API_KEY"} {
-				if os.Getenv(env) != "" {
+				if envutil.Set(env) {
 					fmt.Printf("  ✓ %s: set\n", env)
 				} else {
 					fmt.Printf("  - %s: not set\n", env)
 				}
 			}
-			if baseURL := os.Getenv("OPENAI_BASE_URL"); baseURL != "" {
+			if baseURL := envutil.Get("OPENAI_BASE_URL"); baseURL != "" {
 				fmt.Printf("  ℹ OPENAI_BASE_URL: %s\n", baseURL)
 			}
 			for _, name := range []string{"GOCODE.md", "CLAUDE.md"} {
@@ -1615,7 +1613,7 @@ once per model. Pass --refresh to probe again.`,
 				}
 			}
 			for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY"} {
-				if os.Getenv(env) != "" {
+				if envutil.Set(env) {
 					fmt.Printf("Provider:       %s (set)\n", env)
 				}
 			}

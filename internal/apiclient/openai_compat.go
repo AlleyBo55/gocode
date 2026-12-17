@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // OpenAiCompatConfig configures an OpenAI-compatible provider.
@@ -32,10 +32,7 @@ type OpenAiCompatProvider struct {
 
 // NewOpenAiCompatProvider creates a new OpenAI-compatible provider.
 func NewOpenAiCompatProvider(config OpenAiCompatConfig, auth apitypes.AuthSource) *OpenAiCompatProvider {
-	baseURL := os.Getenv(config.BaseURLEnv)
-	if baseURL == "" {
-		baseURL = config.DefaultBase
-	}
+	baseURL := envutil.Or(config.BaseURLEnv, config.DefaultBase)
 	return &OpenAiCompatProvider{
 		Config:  config,
 		BaseURL: baseURL,

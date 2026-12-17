@@ -4,6 +4,8 @@ package editorcompat
 import (
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // EditorType represents a detected editor.
@@ -31,7 +33,7 @@ func DetectEditor() EditorType {
 		{"ANTIGRAVITY_PID", EditorAntigravity},
 	}
 	for _, c := range checks {
-		if os.Getenv(c.env) != "" {
+		if envutil.Set(c.env) {
 			return c.editor
 		}
 	}

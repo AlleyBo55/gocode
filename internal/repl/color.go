@@ -5,6 +5,7 @@ import (
 	"os"
 	"regexp"
 
+	"github.com/AlleyBo55/gocode/internal/envutil"
 	"github.com/mattn/go-isatty"
 )
 
@@ -59,10 +60,12 @@ func colorWriter(w io.Writer) io.Writer {
 }
 
 func colorEnabled(w io.Writer) bool {
+	// NO_COLOR is presence-based by spec (set-but-empty still disables
+	// color), so it deliberately bypasses envutil's value semantics.
 	if _, ok := os.LookupEnv("NO_COLOR"); ok {
 		return false
 	}
-	if os.Getenv("TERM") == "dumb" {
+	if envutil.Get("TERM") == "dumb" {
 		return false
 	}
 	f, ok := w.(*os.File)

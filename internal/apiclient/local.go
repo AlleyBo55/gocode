@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"os"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // LocalServer is an OpenAI-compatible inference server on this machine.
@@ -49,10 +49,7 @@ var lmStudioBase = "http://localhost:1234"
 // the ollama CLI accepts ("127.0.0.1:11434", "http://host:port"), with the
 // same default.
 func ollamaHost() string {
-	h := strings.TrimSpace(os.Getenv("OLLAMA_HOST"))
-	if h == "" {
-		return "http://localhost:11434"
-	}
+	h := envutil.Or("OLLAMA_HOST", "http://localhost:11434")
 	if !strings.Contains(h, "://") {
 		h = "http://" + h
 	}

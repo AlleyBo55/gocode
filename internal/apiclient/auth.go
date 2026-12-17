@@ -2,10 +2,9 @@ package apiclient
 
 import (
 	"net/http"
-	"os"
-	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 // ResolveAuthSource resolves credentials from CLI flags, env vars, and provider type.
@@ -66,13 +65,10 @@ func ApplyAuth(req *http.Request, auth apitypes.AuthSource) {
 	}
 }
 
-// readEnvNonEmpty reads an env var and returns "" if not set or empty.
+// readEnvNonEmpty reads an env var via envutil.Get: "" if not set, empty
+// or whitespace-only, otherwise the trimmed value.
 func readEnvNonEmpty(key string) string {
-	val := os.Getenv(key)
-	if strings.TrimSpace(val) == "" {
-		return ""
-	}
-	return val
+	return envutil.Get(key)
 }
 
 // envNonEmpty returns true if the env var is set and non-empty.

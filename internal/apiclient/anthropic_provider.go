@@ -6,11 +6,11 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/envutil"
 )
 
 const (
@@ -28,10 +28,7 @@ type AnthropicProvider struct {
 
 // NewAnthropicProvider creates a new Anthropic provider.
 func NewAnthropicProvider(auth apitypes.AuthSource) *AnthropicProvider {
-	baseURL := os.Getenv("ANTHROPIC_BASE_URL")
-	if baseURL == "" {
-		baseURL = defaultBaseURL
-	}
+	baseURL := envutil.Or("ANTHROPIC_BASE_URL", defaultBaseURL)
 	return &AnthropicProvider{
 		BaseURL: baseURL,
 		Auth:    auth,
