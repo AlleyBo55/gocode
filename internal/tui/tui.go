@@ -12,6 +12,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/skills"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // Mode represents the current agent mode.
@@ -220,9 +221,7 @@ func (m Model) sendMessage(text string) bubbletea.Cmd {
 		if imagePath != "" {
 			textPart := strings.Replace(text, imagePath, "", 1)
 			textPart = strings.TrimSpace(textPart)
-			if textPart == "" {
-				textPart = "What's in this image?"
-			}
+			textPart = textutil.FirstNonEmpty(textPart, "What's in this image?")
 			imgMsg, imgErr := apitypes.UserImageAndText(textPart, imagePath)
 			if imgErr != nil {
 				return streamErrorMsg{err: imgErr}

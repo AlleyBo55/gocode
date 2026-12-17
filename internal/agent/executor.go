@@ -7,6 +7,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 	"github.com/AlleyBo55/gocode/internal/tools"
 )
@@ -40,9 +41,7 @@ func (e *RegistryExecutor) Execute(name string, input map[string]interface{}) ap
 	result := e.implRegistry.ExecuteTool(name, string(payload))
 	if !result.Success {
 		errMsg := result.Error
-		if errMsg == "" {
-			errMsg = result.Output
-		}
+		errMsg = textutil.FirstNonEmpty(errMsg, result.Output)
 		return apitypes.ToolResult{Output: errMsg, IsError: true}
 	}
 	return apitypes.ToolResult{Output: result.Output, IsError: false}

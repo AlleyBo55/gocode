@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // SseFrame represents a parsed SSE frame with event type and data payload.
@@ -146,9 +147,7 @@ func parseFrame(frame *string) (*apitypes.StreamEvent, error) {
 		if envelope.Error.Type != "" {
 			msg = envelope.Error.Type + ": " + msg
 		}
-		if msg == "" {
-			msg = payload
-		}
+		msg = textutil.FirstNonEmpty(msg, payload)
 		event = errorEvent("Error: stream " + msg)
 	}
 	return &event, nil

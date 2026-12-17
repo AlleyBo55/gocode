@@ -236,9 +236,7 @@ func (r *REPL) Run(ctx context.Context) error {
 				fmt.Fprintln(r.writer, "\nCustom commands:")
 				for _, cmd := range cmds {
 					desc := cmd.Description
-					if desc == "" {
-						desc = "(no description)"
-					}
+					desc = textutil.FirstNonEmpty(desc, "(no description)")
 					fmt.Fprintf(r.writer, "  /%-12s %s\n", cmd.Name, desc)
 				}
 			}
@@ -512,9 +510,7 @@ func (r *REPL) Run(ctx context.Context) error {
 		if imagePath != "" {
 			textPart := strings.Replace(input, imagePath, "", 1)
 			textPart = strings.TrimSpace(textPart)
-			if textPart == "" {
-				textPart = "What's in this image?"
-			}
+			textPart = textutil.FirstNonEmpty(textPart, "What's in this image?")
 			imgMsg, imgErr := apitypes.UserImageAndText(textPart, imagePath)
 			if imgErr != nil {
 				spin.Stop()
@@ -812,9 +808,7 @@ func (r *REPL) handleWorktreeCommand(input string) {
 		fmt.Fprintln(r.writer, "Active worktrees:")
 		for _, wt := range wts {
 			branch := wt.Branch
-			if branch == "" {
-				branch = "(detached)"
-			}
+			branch = textutil.FirstNonEmpty(branch, "(detached)")
 			fmt.Fprintf(r.writer, "  %s  %s  %s\n", wt.Path, branch, wt.HEAD[:min(7, len(wt.HEAD))])
 		}
 		return
@@ -1193,13 +1187,9 @@ var noOverthinkRules string
 func BuildSystemPrompt(tools []apitypes.ToolDef, model string) string {
 	cwd, _ := os.Getwd()
 	osName := os.Getenv("OSTYPE")
-	if osName == "" {
-		osName = "unix"
-	}
+	osName = textutil.FirstNonEmpty(osName, "unix")
 	shell := os.Getenv("SHELL")
-	if shell == "" {
-		shell = "/bin/bash"
-	}
+	shell = textutil.FirstNonEmpty(shell, "/bin/bash")
 	currentDate := time.Now().Format("January 2, 2006")
 
 	var toolList strings.Builder

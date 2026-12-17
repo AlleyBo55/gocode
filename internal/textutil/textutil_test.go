@@ -63,3 +63,33 @@ func TestTruncateNeverSplitsACharacter(t *testing.T) {
 		t.Fatalf("Truncate kept %d runes, want the full 80-rune budget: %q", runes, got)
 	}
 }
+
+func TestFirstNonEmptyDefaultsOnlyWhenBlank(t *testing.T) {
+	cases := []struct{ value, fallback, want string }{
+		{"", ".", "."},                       // blank takes the fallback
+		{"src", ".", "src"},                  // non-empty passes through
+		{" ", ".", " "},                      // whitespace-only is not blank (positive control)
+		{"", "", ""},                         // both blank stays blank
+		{"end_turn", "stop", "end_turn"},     // fallback never overrides a value
+		{"", "(unknown)", "(unknown)"},       // display placeholder shape
+	}
+	for _, c := range cases {
+		if got := FirstNonEmpty(c.value, c.fallback); got != c.want {
+			t.Errorf("FirstNonEmpty(%q, %q) = %q, want %q", c.value, c.fallback, got, c.want)
+		}
+	}
+}
+
+func TestFirstNonEmptyMatchesHandWrittenDefault(t *testing.T) {
+	// Positive control: the helper must agree with the if-statement it
+	// replaces on every shape, and differ from a trimming variant.
+	for _, v := range []string{"", "x", " ", "\t", "0"} {
+		want := v
+		if want == "" {
+			want = "fallback"
+		}
+		if got := FirstNonEmpty(v, "fallback"); got != want {
+			t.Errorf("FirstNonEmpty(%q) = %q, hand-written default gives %q", v, got, want)
+		}
+	}
+}

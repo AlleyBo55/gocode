@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"sync"
 
+	"github.com/AlleyBo55/gocode/internal/textutil"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -148,9 +149,7 @@ func (t *AstGrepTool) Execute(params map[string]interface{}) toolimpl.ToolResult
 	}
 
 	dir, _ := params["dir"].(string)
-	if dir == "" {
-		dir = "."
-	}
+	dir = textutil.FirstNonEmpty(dir, ".")
 
 	lang, _ := params["lang"].(string)
 	replacement, hasReplace := params["replacement"].(string)

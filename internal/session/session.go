@@ -52,9 +52,7 @@ type SessionStore struct {
 
 // NewSessionStore creates a new SessionStore. If dir is empty, defaults to ".port_sessions".
 func NewSessionStore(dir string) *SessionStore {
-	if dir == "" {
-		dir = ".port_sessions"
-	}
+	dir = textutil.FirstNonEmpty(dir, ".port_sessions")
 	return &SessionStore{Dir: dir}
 }
 

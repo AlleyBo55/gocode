@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // Skill is a domain-tuned agent profile loaded from JSON.
@@ -50,9 +51,7 @@ type SkillLoader struct {
 // NewSkillLoader creates a loader with built-in skills.
 // If dir is empty, it defaults to ".gocode/skills/".
 func NewSkillLoader(dir string) *SkillLoader {
-	if dir == "" {
-		dir = ".gocode/skills/"
-	}
+	dir = textutil.FirstNonEmpty(dir, ".gocode/skills/")
 	return &SkillLoader{
 		dir:      dir,
 		builtins: defaultBuiltins(),

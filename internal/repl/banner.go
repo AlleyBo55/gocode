@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // ANSI color codes — Go brand palette
@@ -45,9 +47,7 @@ func PrintBanner(w io.Writer, cfg BannerConfig) {
 	}
 
 	version := cfg.Version
-	if version == "" {
-		version = "dev"
-	}
+	version = textutil.FirstNonEmpty(version, "dev")
 
 	// Get git branch
 	branch := ""

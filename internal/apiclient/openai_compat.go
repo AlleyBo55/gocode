@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // OpenAiCompatConfig configures an OpenAI-compatible provider.
@@ -33,9 +34,7 @@ type OpenAiCompatProvider struct {
 // NewOpenAiCompatProvider creates a new OpenAI-compatible provider.
 func NewOpenAiCompatProvider(config OpenAiCompatConfig, auth apitypes.AuthSource) *OpenAiCompatProvider {
 	baseURL := os.Getenv(config.BaseURLEnv)
-	if baseURL == "" {
-		baseURL = config.DefaultBase
-	}
+	baseURL = textutil.FirstNonEmpty(baseURL, config.DefaultBase)
 	return &OpenAiCompatProvider{
 		Config:  config,
 		BaseURL: baseURL,
@@ -73,9 +72,7 @@ func (p *OpenAiCompatProvider) SendMessage(ctx context.Context, req apitypes.Mes
 	if err != nil {
 		return nil, err
 	}
-	if msgResp.RequestID == "" {
-		msgResp.RequestID = requestID
-	}
+	msgResp.RequestID = textutil.FirstNonEmpty(msgResp.RequestID, requestID)
 	return msgResp, nil
 }
 
@@ -380,9 +377,7 @@ func normalizeResponse(model string, resp chatCompletionResponse) (*apitypes.Mes
 		})
 	}
 	m := resp.Model
-	if m == "" {
-		m = model
-	}
+	m = textutil.FirstNonEmpty(m, model)
 	usage := apitypes.Usage{}
 	if resp.Usage != nil {
 		usage.InputTokens = resp.Usage.PromptTokens
@@ -523,9 +518,7 @@ func (s *streamState) ingestChunk(chunk chatCompletionChunk) []apitypes.StreamEv
 	if !s.messageStarted {
 		s.messageStarted = true
 		m := chunk.Model
-		if m == "" {
-			m = s.model
-		}
+		m = textutil.FirstNonEmpty(m, s.model)
 		events = append(events, apitypes.StreamEvent{
 			Kind: "message_start",
 			Message: &apitypes.MessageResponse{
@@ -608,9 +601,7 @@ func (s *streamState) finish() []apitypes.StreamEvent {
 	}
 	if s.messageStarted {
 		stopReason := s.stopReason
-		if stopReason == "" {
-			stopReason = "end_turn"
-		}
+		stopReason = textutil.FirstNonEmpty(stopReason, "end_turn")
 		usage := apitypes.Usage{}
 		if s.usage != nil {
 			usage = *s.usage

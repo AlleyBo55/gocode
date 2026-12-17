@@ -8,6 +8,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/permissions"
+	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
 // ErrToolNotFound is returned when a tool lookup fails.
@@ -98,9 +99,7 @@ func NewToolRegistry(jsonData []byte) (*ToolRegistry, error) {
 			}
 		}
 		desc := r.Description
-		if desc == "" {
-			desc = r.Responsibility
-		}
+		desc = textutil.FirstNonEmpty(desc, r.Responsibility)
 		defs[i] = models.ToolDefinition{
 			Name:        r.Name,
 			Description: desc,

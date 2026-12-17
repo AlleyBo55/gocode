@@ -419,9 +419,7 @@ func (s *MCPServer) execBootstrap(args map[string]interface{}) *MCPResponse {
 
 func (s *MCPServer) execWorkspaceScan(args map[string]interface{}) *MCPResponse {
 	path, _ := args["path"].(string)
-	if path == "" {
-		path = "internal"
-	}
+	path = textutil.FirstNonEmpty(path, "internal")
 	limit := intArg(args, "limit", 50)
 
 	m, err := manifest.BuildPortManifest(path)
@@ -520,9 +518,7 @@ func (s *MCPServer) execListCommands(args map[string]interface{}) *MCPResponse {
 
 func (s *MCPServer) execManifest(args map[string]interface{}) *MCPResponse {
 	path, _ := args["path"].(string)
-	if path == "" {
-		path = "internal"
-	}
+	path = textutil.FirstNonEmpty(path, "internal")
 
 	m, err := manifest.BuildPortManifest(path)
 	if err != nil {
