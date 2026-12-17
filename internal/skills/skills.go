@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // Skill is a domain-tuned agent profile loaded from JSON.
@@ -586,21 +587,18 @@ func (l *SkillLoader) LoadAll() ([]Skill, []error) {
 	}
 
 	// Load user-defined skills from directory.
-	entries, err := os.ReadDir(l.dir)
+	entries, missing, err := dirlist.Files(l.dir, ".json")
 	if err != nil {
-		// Directory not existing is fine — just return built-ins.
-		if os.IsNotExist(err) {
-			l.loaded = skills
-			return skills, nil
-		}
 		l.loaded = skills
 		return skills, []error{fmt.Errorf("reading skills directory %s: %w", l.dir, err)}
 	}
+	if missing {
+		// Directory not existing is fine — just return built-ins.
+		l.loaded = skills
+		return skills, nil
+	}
 
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
-			continue
-		}
 		path := filepath.Join(l.dir, entry.Name())
 		data, err := os.ReadFile(path)
 		if err != nil {

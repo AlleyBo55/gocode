@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // Install describes a resolved REA install gocode can launch.
@@ -78,11 +80,9 @@ func findNode() (string, string, error) {
 	}
 	if home, _ := os.UserHomeDir(); home != "" {
 		nvm := filepath.Join(home, ".nvm", "versions", "node")
-		if entries, err := os.ReadDir(nvm); err == nil {
+		if entries, _, err := dirlist.Dirs(nvm); err == nil {
 			for _, e := range entries {
-				if e.IsDir() {
-					candidates = append(candidates, filepath.Join(nvm, e.Name(), "bin", "node"))
-				}
+				candidates = append(candidates, filepath.Join(nvm, e.Name(), "bin", "node"))
 			}
 		}
 	}

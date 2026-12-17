@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -120,6 +121,18 @@ func (s *SessionStore) Load(sessionID string) (StoredSession, error) {
 	}
 
 	data, err := os.ReadFile(path)
+	if err != nil && errors.Is(err, os.ErrNotExist) {
+		// ListSessions surfaces a session saved as "x.JSON" under the ID
+		// "x"; resolve that ID back to the file it was listed from.
+		if entries, _, listErr := dirlist.Files(s.Dir, ".json"); listErr == nil {
+			for _, e := range entries {
+				if dirlist.Stem(e.Name()) == sessionID {
+					data, err = os.ReadFile(filepath.Join(s.Dir, e.Name()))
+					break
+				}
+			}
+		}
+	}
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return StoredSession{}, fmt.Errorf("loading session %s: %w", sessionID, ErrSessionNotFound)
@@ -137,26 +150,22 @@ func (s *SessionStore) Load(sessionID string) (StoredSession, error) {
 
 // ListSessions returns metadata for all saved sessions, sorted by mod time descending.
 func (s *SessionStore) ListSessions() ([]SessionMeta, error) {
-	entries, err := os.ReadDir(s.Dir)
+	entries, missing, err := dirlist.Files(s.Dir, ".json")
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil, nil
-		}
 		return nil, fmt.Errorf("reading session directory: %w", err)
+	}
+	if missing {
+		return nil, nil
 	}
 
 	var metas []SessionMeta
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-
 		info, err := e.Info()
 		if err != nil {
 			continue
 		}
 
-		sessionID := strings.TrimSuffix(e.Name(), ".json")
+		sessionID := dirlist.Stem(e.Name())
 		data, err := os.ReadFile(filepath.Join(s.Dir, e.Name()))
 		if err != nil {
 			continue

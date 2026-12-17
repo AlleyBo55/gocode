@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // FormatFunc transforms agent output text according to a style.
@@ -90,18 +92,15 @@ func Apply(style string, text string) string {
 // in the directory becomes a style whose name is the filename (without
 // extension) and whose format function prepends the file content as a header.
 func (r *Registry) LoadUserStyles(dir string) error {
-	entries, err := os.ReadDir(dir)
+	entries, missing, err := dirlist.Files(dir)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil // no user styles directory — that's fine
-		}
 		return fmt.Errorf("read user styles dir: %w", err)
 	}
+	if missing {
+		return nil // no user styles directory — that's fine
+	}
 	for _, e := range entries {
-		if e.IsDir() {
-			continue
-		}
-		name := strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))
+		name := dirlist.Stem(e.Name())
 		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
 		if err != nil {
 			continue

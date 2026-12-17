@@ -31,6 +31,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/commandgraph"
 	"github.com/AlleyBo55/gocode/internal/commands"
 	"github.com/AlleyBo55/gocode/internal/cron"
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 	"github.com/AlleyBo55/gocode/internal/doctor"
 	"github.com/AlleyBo55/gocode/internal/editorcompat"
 	"github.com/AlleyBo55/gocode/internal/execution"
@@ -1493,19 +1494,20 @@ once per model. Pass --refresh to probe again.`,
 		Use:   "stats",
 		Short: "Show usage statistics across all sessions",
 		Run: func(cmd *cobra.Command, args []string) {
-			entries, err := os.ReadDir(sessionStore.Dir)
+			entries, missing, err := dirlist.Files(sessionStore.Dir, ".json")
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "No sessions found (%v)\n", err)
+				return
+			}
+			if missing {
+				fmt.Fprintln(os.Stderr, "No sessions found")
 				return
 			}
 			totalSessions := 0
 			totalInput := 0
 			totalOutput := 0
 			for _, e := range entries {
-				if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-					continue
-				}
-				sid := strings.TrimSuffix(e.Name(), ".json")
+				sid := dirlist.Stem(e.Name())
 				s, err := sessionStore.Load(sid)
 				if err != nil {
 					continue
