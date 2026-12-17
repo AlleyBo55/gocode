@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/AlleyBo55/gocode/internal/jsonint"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -203,18 +204,11 @@ func parseHashRefs(raw interface{}) ([]EditRef, error) {
 func parseEditRefMap(m map[string]interface{}) (EditRef, error) {
 	var ref EditRef
 
-	switch ln := m["line_number"].(type) {
-	case float64:
-		ref.LineNumber = int(ln)
-	case json.Number:
-		n, err := ln.Int64()
-		if err != nil {
-			return ref, fmt.Errorf("invalid line_number: %v", err)
-		}
-		ref.LineNumber = int(n)
-	default:
-		return ref, fmt.Errorf("missing or invalid line_number")
+	lineNumber, err := jsonint.Int(m["line_number"])
+	if err != nil {
+		return ref, fmt.Errorf("missing or invalid line_number: %v", err)
 	}
+	ref.LineNumber = lineNumber
 
 	hash, ok := m["hash"].(string)
 	if !ok || hash == "" {

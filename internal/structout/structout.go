@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"sync"
+
+	"github.com/AlleyBo55/gocode/internal/jsonint"
 )
 
 // StructuredOutput is the JSON envelope for --output-format json.
@@ -174,12 +176,7 @@ func checkType(field string, val interface{}, expectedType string) error {
 			return fmt.Errorf("schema validation failed: field %q expected string", field)
 		}
 	case "integer":
-		switch v := val.(type) {
-		case float64:
-			if v != float64(int(v)) {
-				return fmt.Errorf("schema validation failed: field %q expected integer", field)
-			}
-		default:
+		if !jsonint.IsInteger(val) {
 			return fmt.Errorf("schema validation failed: field %q expected integer", field)
 		}
 	case "number":

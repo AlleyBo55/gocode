@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/AlleyBo55/gocode/internal/jsonint"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -146,23 +147,18 @@ func RegisterLSPTools(r *toolimpl.Registry, client *Client) {
 // Helpers
 // ---------------------------------------------------------------------------
 
-// toIntParam extracts an integer parameter from the params map, handling
-// float64 (default JSON number type) and json.Number.
+// toIntParam extracts an integer parameter from the params map.
+// Fractional or out-of-range values are errors, never truncations.
 func toIntParam(params map[string]interface{}, key string) (int, error) {
 	v, ok := params[key]
 	if !ok {
 		return 0, fmt.Errorf("missing param: %s", key)
 	}
-	switch n := v.(type) {
-	case float64:
-		return int(n), nil
-	case int:
-		return n, nil
-	case json.Number:
-		i, err := n.Int64()
-		return int(i), err
+	n, err := jsonint.Int(v)
+	if err != nil {
+		return 0, fmt.Errorf("invalid type for %s: %v", key, err)
 	}
-	return 0, fmt.Errorf("invalid type for %s: %T", key, v)
+	return n, nil
 }
 
 // formatLocations renders a slice of Location into a human-readable string.
