@@ -2,11 +2,12 @@ package checkpoint
 
 import (
 	"fmt"
-	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/gitutil"
 )
 
 // Checkpoint represents a single git checkpoint.
@@ -54,13 +55,7 @@ func (m *Manager) nextID() (int, error) {
 
 // gitCmd runs a git command in the repo root and returns its output.
 func (m *Manager) gitCmd(args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = m.repoRoot
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
-	}
-	return strings.TrimSpace(string(out)), nil
+	return gitutil.CombinedTrimmed(m.repoRoot, args...)
 }
 
 // Create creates a checkpoint commit under the ref namespace.

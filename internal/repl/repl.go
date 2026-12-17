@@ -23,6 +23,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/customcmd"
 	"github.com/AlleyBo55/gocode/internal/dream"
 	"github.com/AlleyBo55/gocode/internal/goal"
+	"github.com/AlleyBo55/gocode/internal/gitutil"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/memory"
 	"github.com/AlleyBo55/gocode/internal/outputstyles"
@@ -253,16 +254,16 @@ func (r *REPL) Run(ctx context.Context) error {
 			r.handleUndoCommand(input)
 			continue
 		case CmdRedo:
-			out, err := exec.Command("git", "stash", "list").Output()
+			out, err := gitutil.Output("", "stash", "list")
 			if err != nil || strings.TrimSpace(string(out)) == "" {
 				fmt.Fprintln(r.writer, "Nothing to redo.")
 				continue
 			}
-			if !strings.Contains(string(out), "gocode-undo") {
+			if !strings.Contains(string(out), gitutil.UndoStashMessage) {
 				fmt.Fprintln(r.writer, "No gocode undo stash found.")
 				continue
 			}
-			if popErr := exec.Command("git", "stash", "pop").Run(); popErr != nil {
+			if popErr := gitutil.Run("", "stash", "pop"); popErr != nil {
 				fmt.Fprintf(r.writer, "Error restoring stash: %v\n", popErr)
 			} else {
 				fmt.Fprintln(r.writer, "Changes restored.")
@@ -299,23 +300,23 @@ func (r *REPL) Run(ctx context.Context) error {
 			continue
 		case CmdCommit:
 			// Check both unstaged and staged changes
-			stat, _ := exec.Command("git", "diff", "--stat").Output()
-			cachedStat, _ := exec.Command("git", "diff", "--cached", "--stat").Output()
+			stat, _ := gitutil.DiffStat("", false)
+			cachedStat, _ := gitutil.DiffStat("", true)
 			combinedStat := strings.TrimSpace(string(stat)) + strings.TrimSpace(string(cachedStat))
 			if combinedStat == "" {
 				fmt.Fprintln(r.writer, "No changes to commit.")
 				continue
 			}
-			exec.Command("git", "add", "-A").Run()
+			gitutil.Run("", "add", "-A")
 			// Re-read staged stat after add -A for the commit message
-			finalStat, _ := exec.Command("git", "diff", "--cached", "--stat").Output()
+			finalStat, _ := gitutil.DiffStat("", true)
 			msg := "gocode: auto-commit"
 			if lines := strings.Split(strings.TrimSpace(string(finalStat)), "\n"); len(lines) > 0 && lines[0] != "" {
 				last := strings.TrimSpace(lines[len(lines)-1])
 				msg = "gocode: " + last
 			}
 			msg += "\n\nCo-Authored-By: gocoder6969 <gocoder6969@users.noreply.github.com>"
-			out, commitErr := exec.Command("git", "commit", "-m", msg).CombinedOutput()
+			out, commitErr := gitutil.CombinedOutput("", "commit", "-m", msg)
 			if commitErr != nil {
 				fmt.Fprintf(r.writer, "Commit error: %v\n%s\n", commitErr, string(out))
 			} else {
@@ -378,12 +379,12 @@ func (r *REPL) Run(ctx context.Context) error {
 			fmt.Fprintf(r.writer, "Tokens:   %d in / %d out\n", usage.InputTokens, usage.OutputTokens)
 			fmt.Fprintf(r.writer, "Turns:    %d / %d max\n", usage.Turns, r.config.MaxTurns)
 			fmt.Fprintf(r.writer, "CWD:      %s\n", cwd)
-			if branch, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
-				fmt.Fprintf(r.writer, "Branch:   %s\n", strings.TrimSpace(string(branch)))
+			if branch, err := gitutil.Branch(""); err == nil {
+				fmt.Fprintf(r.writer, "Branch:   %s\n", branch)
 			}
 			continue
 		case CmdReview:
-			diff, _ := exec.Command("git", "diff").Output()
+			diff, _ := gitutil.Diff("")
 			if len(diff) == 0 {
 				fmt.Fprintln(r.writer, "No changes to review.")
 				continue
@@ -682,7 +683,7 @@ func (r *REPL) handleModelCommand(input string) {
 
 // handleDiffCommand runs git diff and prints the output.
 func (r *REPL) handleDiffCommand() {
-	out, err := exec.Command("git", "diff").Output()
+	out, err := gitutil.Diff("")
 	if err != nil {
 		fmt.Fprintf(r.writer, "Error running git diff: %v\n", err)
 		return
@@ -985,13 +986,13 @@ func (r *REPL) handleUndoCommand(input string) {
 
 // undoViaStash is the legacy stash-based undo fallback.
 func (r *REPL) undoViaStash() {
-	out, err := exec.Command("git", "diff", "--stat").Output()
+	out, err := gitutil.DiffStat("", false)
 	if err != nil || strings.TrimSpace(string(out)) == "" {
 		fmt.Fprintln(r.writer, "Nothing to undo.")
 		return
 	}
 	fmt.Fprintf(r.writer, "Stashing:\n%s", string(out))
-	if stashErr := exec.Command("git", "stash", "push", "-m", "gocode-undo").Run(); stashErr != nil {
+	if stashErr := gitutil.Run("", "stash", "push", "-m", gitutil.UndoStashMessage); stashErr != nil {
 		fmt.Fprintf(r.writer, "Error stashing changes: %v\n", stashErr)
 	} else {
 		fmt.Fprintln(r.writer, "Changes stashed (use /redo to restore).")
@@ -1306,9 +1307,9 @@ If the first search doesn't give a clear answer, you MUST search again with a di
 	// git state.
 	sb.WriteString(fmt.Sprintf("\n\n%s\n\n- Working directory: %s\n- OS: %s\n- Shell: %s\n- Current date: %s\n",
 		apitypes.VolatileSystemHeading, cwd, osName, shell, currentDate))
-	if branch, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
-		gitBranch := strings.TrimSpace(string(branch))
-		status, _ := exec.Command("git", "status", "--short").Output()
+	if branch, err := gitutil.Branch(""); err == nil {
+		gitBranch := branch
+		status, _ := gitutil.StatusShort("")
 		statusLines := strings.Split(strings.TrimSpace(string(status)), "\n")
 		changedFiles := len(statusLines)
 		if statusLines[0] == "" {
