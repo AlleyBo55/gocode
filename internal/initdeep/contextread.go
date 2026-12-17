@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // ContextAwareReadTool wraps an existing FileReadTool (or any read tool) and
@@ -50,8 +51,8 @@ func (c *ContextAwareReadTool) Execute(params map[string]interface{}) toolimpl.T
 // RegisterContextAwareRead wraps the existing filereadtool in the registry
 // with a ContextAwareReadTool that prepends nearest AGENTS.md content.
 func RegisterContextAwareRead(r *toolimpl.Registry) {
-	origRead := r.Get("filereadtool")
+	origRead := r.Get(toolnames.FileRead)
 	if origRead != nil {
-		r.Set("filereadtool", &ContextAwareReadTool{Inner: origRead})
+		r.Set(toolnames.FileRead, &ContextAwareReadTool{Inner: origRead})
 	}
 }

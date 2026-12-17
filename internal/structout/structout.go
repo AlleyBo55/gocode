@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"sync"
+
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // StructuredOutput is the JSON envelope for --output-format json.
@@ -225,7 +227,7 @@ func (c *ToolCallbackWrapper) OnToolStart(name string, input map[string]interfac
 	c.pending[name] = input
 
 	// Track file modifications for write/edit tools
-	if name == "filewritetool" || name == "fileedittool" || name == "notebookedittool" {
+	if toolnames.IsWriteFile(name) {
 		if path, ok := input["path"].(string); ok && path != "" {
 			c.Writer.RecordFileModified(path)
 		}

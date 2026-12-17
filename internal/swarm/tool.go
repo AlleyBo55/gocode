@@ -6,6 +6,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // SendMessageTool implements toolimpl.ToolExecutor for inter-agent messaging.
@@ -17,7 +18,7 @@ type SendMessageTool struct {
 // ToolDef returns the tool definition for send_agent_message.
 func (t *SendMessageTool) ToolDef() models.ToolDefinition {
 	return models.ToolDefinition{
-		Name:        "send_agent_message",
+		Name:        toolnames.SendAgentMessage,
 		Description: "Send a message to another agent in the swarm by name.",
 		InputSchema: models.InputSchema{
 			Type: "object",
@@ -61,5 +62,5 @@ func (t *SendMessageTool) Execute(params map[string]interface{}) toolimpl.ToolRe
 
 // RegisterSwarmTool registers the send_agent_message tool in the given registry.
 func RegisterSwarmTool(registry *toolimpl.Registry, swarm *SwarmManager, agentName string) {
-	registry.Set("send_agent_message", &SendMessageTool{Swarm: swarm, FromName: agentName})
+	registry.Set(toolnames.SendAgentMessage, &SendMessageTool{Swarm: swarm, FromName: agentName})
 }

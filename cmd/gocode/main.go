@@ -58,6 +58,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/swarm"
 	"github.com/AlleyBo55/gocode/internal/tmux"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 	"github.com/AlleyBo55/gocode/internal/toolpool"
 	"github.com/AlleyBo55/gocode/internal/tools"
 	"github.com/AlleyBo55/gocode/internal/tui"
@@ -779,8 +780,8 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			// Phase 2: create Orchestrator with ModelRouter and executor,
 			// then register its delegation tools in the tool registry.
 			orch := orchestrator.NewOrchestrator(router, executor)
-			toolImpl.Set("orchestrator_delegate", &orchestratorToolAdapter{orch: orch, toolName: "orchestrator_delegate"})
-			toolImpl.Set("orchestrator_delegate_bg", &orchestratorToolAdapter{orch: orch, toolName: "orchestrator_delegate_bg"})
+			toolImpl.Set(toolnames.OrchestratorDelegate, &orchestratorToolAdapter{orch: orch, toolName: toolnames.OrchestratorDelegate})
+			toolImpl.Set(toolnames.OrchestratorDelegateBG, &orchestratorToolAdapter{orch: orch, toolName: toolnames.OrchestratorDelegateBG})
 
 			// Cron scheduler: create, load persisted schedules, register tool, start
 			cronDataDir := filepath.Join(".gocode")
@@ -1233,8 +1234,8 @@ once per model. Pass --refresh to probe again.`,
 			// Phase 2: create Orchestrator with ModelRouter and executor,
 			// then register its delegation tools in the tool registry.
 			orch := orchestrator.NewOrchestrator(router, executor)
-			toolImpl.Set("orchestrator_delegate", &orchestratorToolAdapter{orch: orch, toolName: "orchestrator_delegate"})
-			toolImpl.Set("orchestrator_delegate_bg", &orchestratorToolAdapter{orch: orch, toolName: "orchestrator_delegate_bg"})
+			toolImpl.Set(toolnames.OrchestratorDelegate, &orchestratorToolAdapter{orch: orch, toolName: toolnames.OrchestratorDelegate})
+			toolImpl.Set(toolnames.OrchestratorDelegateBG, &orchestratorToolAdapter{orch: orch, toolName: toolnames.OrchestratorDelegateBG})
 
 			// Swarm, as in chat: one-shot runs can delegate too, and a background
 			// agent's report lands in main's inbox for the next turn.

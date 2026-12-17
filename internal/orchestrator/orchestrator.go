@@ -12,6 +12,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 	"github.com/AlleyBo55/gocode/internal/swarm"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // SubAgentDef defines a specialist agent profile.
@@ -80,7 +81,7 @@ func (o *Orchestrator) registerBuiltins() {
 		Name:         "deep-worker",
 		SystemPrompt: "You are a research agent specializing in deep analysis. Thoroughly investigate the codebase, read files, search for patterns, and provide detailed findings.",
 		Model:        "",
-		ToolPerms:    []string{"filereadtool", "greptool", "globtool", "bashtool"},
+		ToolPerms:    []string{toolnames.FileRead, toolnames.Grep, toolnames.Glob, toolnames.Bash},
 		Category:     apiclient.CategoryDeep,
 	}
 	o.registry["planner"] = SubAgentDef{
@@ -94,7 +95,7 @@ func (o *Orchestrator) registerBuiltins() {
 		Name:         "debugger",
 		SystemPrompt: "You are a debugging agent. Diagnose errors by reading stack traces, inspecting code, running targeted tests, and identifying root causes.",
 		Model:        "",
-		ToolPerms:    []string{"filereadtool", "greptool", "bashtool", "fileedittool"},
+		ToolPerms:    []string{toolnames.FileRead, toolnames.Grep, toolnames.Bash, toolnames.FileEdit},
 		Category:     apiclient.CategoryDeep,
 	}
 }
@@ -224,9 +225,9 @@ func truncate(s string, n int) string {
 // Execute handles orchestrator tool calls.
 func (o *Orchestrator) Execute(name string, input map[string]interface{}) apitypes.ToolResult {
 	switch name {
-	case "orchestrator_delegate":
+	case toolnames.OrchestratorDelegate:
 		return o.executeDelegate(input)
-	case "orchestrator_delegate_bg":
+	case toolnames.OrchestratorDelegateBG:
 		return o.executeDelegateBg(input)
 	default:
 		return apitypes.ToolResult{Output: fmt.Sprintf("unknown orchestrator tool: %s", name), IsError: true}
@@ -237,7 +238,7 @@ func (o *Orchestrator) Execute(name string, input map[string]interface{}) apityp
 func (o *Orchestrator) ListTools() []apitypes.ToolDef {
 	return []apitypes.ToolDef{
 		{
-			Name:        "orchestrator_delegate",
+			Name:        toolnames.OrchestratorDelegate,
 			Description: "Delegate a task to a named specialist sub-agent and wait for the result.",
 			InputSchema: json.RawMessage(`{
 				"type": "object",
@@ -249,7 +250,7 @@ func (o *Orchestrator) ListTools() []apitypes.ToolDef {
 			}`),
 		},
 		{
-			Name:        "orchestrator_delegate_bg",
+			Name:        toolnames.OrchestratorDelegateBG,
 			Description: "Delegate a task to a named specialist sub-agent in the background. Returns immediately with a confirmation.",
 			InputSchema: json.RawMessage(`{
 				"type": "object",

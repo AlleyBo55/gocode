@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // Plugin represents an installable plugin.
@@ -46,15 +48,15 @@ func builtinPlugins() []Plugin {
 			Name: "safety-guard", Version: "1.0.0",
 			Description: "Blocks dangerous shell commands",
 			Hooks: []Hook{
-				{Event: "pre_tool", Pattern: "bashtool", Action: "log", Message: "Checking command safety..."},
+				{Event: "pre_tool", Pattern: toolnames.Bash, Action: "log", Message: "Checking command safety..."},
 			},
 		},
 		{
 			Name: "git-auto-commit", Version: "1.0.0",
 			Description: "Reminds to commit after file changes",
 			Hooks: []Hook{
-				{Event: "post_tool", Pattern: "fileedittool", Action: "log", Message: "File edited — consider committing your changes."},
-				{Event: "post_tool", Pattern: "filewritetool", Action: "log", Message: "File written — consider committing your changes."},
+				{Event: "post_tool", Pattern: toolnames.FileEdit, Action: "log", Message: "File edited — consider committing your changes."},
+				{Event: "post_tool", Pattern: toolnames.FileWrite, Action: "log", Message: "File written — consider committing your changes."},
 			},
 		},
 	}

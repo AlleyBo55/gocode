@@ -1,8 +1,9 @@
 package agent
 
 import (
-	"strings"
 	"sync/atomic"
+
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // PermissionMode governs what operations are allowed.
@@ -25,24 +26,9 @@ type PermissionPolicy struct {
 	Mode     PermissionMode
 	Prompter PermissionPrompter
 	Trusted  *TrustedToolStore
-	// planMode blocks every tool outside planModeTools, whatever Mode says.
+	// planMode blocks every tool that is not plan-read-only in the
+	// toolnames catalog, whatever Mode says.
 	planMode atomic.Bool
-}
-
-// planModeTools are the built-in tools that only read. Everything else is
-// blocked in plan mode: bash, file edits, MCP tools, sub-agents, tmux, and
-// ast_grep (it rewrites when given a replacement). An allowlist means a tool
-// added later stays blocked until someone decides it is read-only.
-var planModeTools = map[string]bool{
-	"filereadtool":        true,
-	"globtool":            true,
-	"greptool":            true,
-	"listdirectorytool":   true,
-	"webfetchtool":        true,
-	"websearchtool":       true,
-	"lsp_diagnostics":     true,
-	"lsp_find_references": true,
-	"lsp_goto_definition": true,
 }
 
 // SetPlanMode turns read-only plan mode on or off. Safe to call while a turn runs.
@@ -54,7 +40,7 @@ func (p *PermissionPolicy) PlanMode() bool { return p.planMode.Load() }
 // Authorize checks if a tool invocation is allowed.
 // Returns true if allowed, false if denied, and an optional denial reason.
 func (p *PermissionPolicy) Authorize(toolName string, input string) (bool, string) {
-	if p.planMode.Load() && !planModeTools[strings.ToLower(toolName)] {
+	if p.planMode.Load() && !toolnames.IsPlanReadOnly(toolName) {
 		return false, "plan mode is read-only: " + toolName + " is blocked. Finish the plan; the user runs /plan to leave plan mode."
 	}
 	if p.Mode == DangerFullAccess {

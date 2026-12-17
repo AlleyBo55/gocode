@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // EnterWorktreeTool implements toolimpl.ToolExecutor.
@@ -84,6 +85,6 @@ func (t *ExitWorktreeTool) Execute(params map[string]interface{}) toolimpl.ToolR
 func RegisterWorktreeTools(registry *toolimpl.Registry, mgr *Manager) {
 	enter := &EnterWorktreeTool{Mgr: mgr}
 	exit := &ExitWorktreeTool{enterTool: enter}
-	registry.Set("enterworktree", enter)
-	registry.Set("exitworktree", exit)
+	registry.Set(toolnames.EnterWorktree, enter)
+	registry.Set(toolnames.ExitWorktree, exit)
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/toolnames"
 )
 
 // ---------------------------------------------------------------------------
@@ -136,10 +137,10 @@ func (t *LspDiagnosticsTool) Execute(params map[string]interface{}) toolimpl.Too
 // RegisterLSPTools registers all four LSP tools in the given registry,
 // each backed by the provided Client instance.
 func RegisterLSPTools(r *toolimpl.Registry, client *Client) {
-	r.Set("lsp_rename", &LspRenameTool{Client: client})
-	r.Set("lsp_goto_definition", &LspGotoDefinitionTool{Client: client})
-	r.Set("lsp_find_references", &LspFindReferencesTool{Client: client})
-	r.Set("lsp_diagnostics", &LspDiagnosticsTool{Client: client})
+	r.Set(toolnames.LSPRename, &LspRenameTool{Client: client})
+	r.Set(toolnames.LSPGotoDefinition, &LspGotoDefinitionTool{Client: client})
+	r.Set(toolnames.LSPFindReferences, &LspFindReferencesTool{Client: client})
+	r.Set(toolnames.LSPDiagnostics, &LspDiagnosticsTool{Client: client})
 }
 
 // ---------------------------------------------------------------------------
