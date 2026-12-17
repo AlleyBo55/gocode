@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 // Plugin represents an installable plugin.
@@ -125,16 +124,4 @@ func (pm *PluginManager) Install(name string, plugin Plugin) error {
 // Uninstall removes a plugin directory.
 func (pm *PluginManager) Uninstall(name string) error {
 	return os.RemoveAll(filepath.Join(pm.dir, name))
-}
-
-// matchGlob checks if a tool name matches a glob pattern.
-func matchGlob(pattern, name string) bool {
-	if pattern == "*" {
-		return true
-	}
-	if strings.Contains(pattern, "*") {
-		matched, _ := filepath.Match(pattern, name)
-		return matched
-	}
-	return pattern == name
 }
