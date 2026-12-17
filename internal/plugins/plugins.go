@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Plugin represents an installable plugin.
@@ -80,14 +82,13 @@ func (pm *PluginManager) LoadAll() ([]Plugin, []error) {
 			continue
 		}
 		path := filepath.Join(pm.dir, entry.Name(), "plugin.json")
-		data, err := os.ReadFile(path)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("reading %s: %w", path, err))
-			continue
-		}
 		var p Plugin
-		if err := json.Unmarshal(data, &p); err != nil {
-			errs = append(errs, fmt.Errorf("parsing %s: %w", path, err))
+		if err := jsonload.LoadRequired(path, &p); err != nil {
+			if jsonload.StageOf(err) == jsonload.StageParse {
+				errs = append(errs, fmt.Errorf("parsing %s: %w", path, err))
+			} else {
+				errs = append(errs, fmt.Errorf("reading %s: %w", path, err))
+			}
 			continue
 		}
 		all = append(all, p)

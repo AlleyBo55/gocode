@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Profile represents a provider launch profile.
@@ -22,12 +24,8 @@ func DefaultProfilePath() string {
 
 // LoadProfile reads a profile from disk.
 func LoadProfile(path string) (Profile, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return Profile{}, err
-	}
 	var p Profile
-	if err := json.Unmarshal(data, &p); err != nil {
+	if err := jsonload.LoadRequired(path, &p); err != nil {
 		return Profile{}, err
 	}
 	return p, nil

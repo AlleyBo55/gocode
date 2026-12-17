@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // --- JSON-RPC types (local to avoid circular imports with internal/mcp) ---
@@ -321,18 +322,16 @@ func NewManager(configPath string) (*Manager, error) {
 		servers: make(map[string]*ServerConn),
 	}
 
-	data, err := os.ReadFile(configPath)
+	found, err := jsonload.Load(configPath, &m.config)
 	if err != nil {
-		if os.IsNotExist(err) {
-			// Use built-in defaults when no config file exists
-			m.config = ClientConfig{Servers: builtinServers()}
-			return m, nil
+		if jsonload.StageOf(err) == jsonload.StageParse {
+			return nil, fmt.Errorf("parsing MCP client config %s: %w", configPath, err)
 		}
 		return nil, fmt.Errorf("reading MCP client config %s: %w", configPath, err)
 	}
-
-	if err := json.Unmarshal(data, &m.config); err != nil {
-		return nil, fmt.Errorf("parsing MCP client config %s: %w", configPath, err)
+	if !found {
+		// Use built-in defaults when no config file exists
+		m.config = ClientConfig{Servers: builtinServers()}
 	}
 
 	return m, nil

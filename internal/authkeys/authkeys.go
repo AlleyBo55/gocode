@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // AuthKey represents a remote access API key.
@@ -30,15 +32,14 @@ func NewStore(path string) *Store {
 
 // Load reads keys from disk.
 func (s *Store) Load() error {
-	data, err := os.ReadFile(s.path)
+	found, err := jsonload.Load(s.path, &s.keys)
 	if err != nil {
-		if os.IsNotExist(err) {
-			s.keys = nil
-			return nil
-		}
 		return err
 	}
-	return json.Unmarshal(data, &s.keys)
+	if !found {
+		s.keys = nil
+	}
+	return nil
 }
 
 // Save writes keys to disk.

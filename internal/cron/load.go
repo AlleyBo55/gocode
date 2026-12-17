@@ -2,11 +2,11 @@ package cron
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // persistedEntry mirrors the JSON shape written by ScheduleCronTool.persist().
@@ -22,17 +22,16 @@ type persistedEntry struct {
 // re-creates them in the scheduler. Returns the number of loaded schedules.
 func (s *Scheduler) LoadSchedules(dataDir string) (int, error) {
 	path := filepath.Join(dataDir, "cron.json")
-	data, err := os.ReadFile(path)
+	var entries []persistedEntry
+	found, err := jsonload.Load(path, &entries)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return 0, nil
+		if jsonload.StageOf(err) == jsonload.StageParse {
+			return 0, fmt.Errorf("parsing cron.json: %w", err)
 		}
 		return 0, fmt.Errorf("reading cron.json: %w", err)
 	}
-
-	var entries []persistedEntry
-	if err := json.Unmarshal(data, &entries); err != nil {
-		return 0, fmt.Errorf("parsing cron.json: %w", err)
+	if !found {
+		return 0, nil
 	}
 
 	loaded := 0

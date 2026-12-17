@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Scope defines memory visibility.
@@ -102,13 +104,10 @@ func (s *Store) Load(scope Scope) ([]MemoryEntry, error) {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
-		if err != nil {
-			continue // skip unreadable files
-		}
 		var mem MemoryEntry
-		if err := json.Unmarshal(data, &mem); err != nil {
-			continue // skip corrupt files
+		found, err := jsonload.Load(filepath.Join(dir, e.Name()), &mem)
+		if err != nil || !found {
+			continue // skip unreadable, empty or corrupt files
 		}
 		memories = append(memories, mem)
 	}

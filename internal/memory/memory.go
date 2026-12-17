@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Memory is a single key-value pair.
@@ -30,14 +32,8 @@ func NewStore(path string) *Store {
 
 // Load reads memories from disk.
 func (s *Store) Load() error {
-	data, err := os.ReadFile(s.path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return err
-	}
-	return json.Unmarshal(data, &s.memories)
+	_, err := jsonload.Load(s.path, &s.memories)
+	return err
 }
 
 // Save writes memories to disk.

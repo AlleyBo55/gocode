@@ -16,6 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Status is the lifecycle state of a goal.
@@ -57,19 +59,18 @@ func NewTracker(dir string) (*Tracker, error) {
 		return nil, err
 	}
 	t := &Tracker{path: filepath.Join(dir, "goal.json")}
-	data, err := os.ReadFile(t.path)
-	if errors.Is(err, os.ErrNotExist) {
-		return t, nil
-	}
+	var g Goal
+	found, err := jsonload.Load(t.path, &g)
 	if err != nil {
+		if jsonload.StageOf(err) == jsonload.StageParse {
+			// Corrupt state should not block the session; start fresh.
+			return t, nil
+		}
 		return nil, err
 	}
-	var g Goal
-	if err := json.Unmarshal(data, &g); err != nil {
-		// Corrupt state should not block the session; start fresh.
-		return t, nil
+	if found {
+		t.goal = &g
 	}
-	t.goal = &g
 	return t, nil
 }
 

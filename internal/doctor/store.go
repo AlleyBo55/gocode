@@ -2,9 +2,10 @@ package doctor
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Store caches one Report per model in a JSON file, by default
@@ -24,22 +25,16 @@ func NewStore(path string) *Store {
 // Path is where the store reads and writes.
 func (s *Store) Path() string { return s.path }
 
-// Load reads every cached report. A missing file is an empty cache, not an
-// error; a corrupt file is an error, so a bad write cannot masquerade as
-// "never probed".
+// Load reads every cached report. A missing or empty file is an empty
+// cache, not an error; a corrupt file is an error, so a bad write cannot
+// masquerade as "never probed".
 func (s *Store) Load() (map[string]Report, error) {
-	data, err := os.ReadFile(s.path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return map[string]Report{}, nil
-		}
-		return nil, err
-	}
 	var reports map[string]Report
-	if err := json.Unmarshal(data, &reports); err != nil {
+	found, err := jsonload.Load(s.path, &reports)
+	if err != nil {
 		return nil, err
 	}
-	if reports == nil {
+	if !found || reports == nil {
 		reports = map[string]Report{}
 	}
 	return reports, nil

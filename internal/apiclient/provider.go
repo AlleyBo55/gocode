@@ -2,12 +2,12 @@ package apiclient
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Provider is the core abstraction for LLM API communication.
@@ -155,16 +155,12 @@ func codexAuthPath() string {
 // backend's Responses API, which this provider does not speak, so it is
 // deliberately not read: a missing-credentials error is more useful than a 401.
 func readCodexApiKey(path string) string {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
 	var codexAuth struct {
 		OpenAIAPIKey string `json:"OPENAI_API_KEY"`
 		// Older layouts, kept so an existing file keeps working.
 		APIKey string `json:"api_key"`
 	}
-	if json.Unmarshal(data, &codexAuth) != nil {
+	if found, err := jsonload.Load(path, &codexAuth); err != nil || !found {
 		return ""
 	}
 	if codexAuth.OpenAIAPIKey != "" {

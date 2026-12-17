@@ -38,6 +38,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/hashline"
 	"github.com/AlleyBo55/gocode/internal/hooks"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/mcp"
 	"github.com/AlleyBo55/gocode/internal/mcpclient"
@@ -1396,9 +1397,7 @@ once per model. Pass --refresh to probe again.`,
 
 			cfgPath := filepath.Join(".gocode", "mcp.json")
 			var cfg mcpclient.ClientConfig
-			if data, rerr := os.ReadFile(cfgPath); rerr == nil {
-				_ = json.Unmarshal(data, &cfg)
-			}
+			_, _ = jsonload.Load(cfgPath, &cfg)
 			kept := make([]mcpclient.ServerDef, 0, len(cfg.Servers)+1)
 			for _, s := range cfg.Servers {
 				if s.Name != "rea" {
@@ -1544,13 +1543,12 @@ once per model. Pass --refresh to probe again.`,
 		Short: "Import a session JSON file",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			data, err := os.ReadFile(args[0])
-			if err != nil {
-				return fmt.Errorf("reading file: %w", err)
-			}
 			var s session.StoredSession
-			if err := json.Unmarshal(data, &s); err != nil {
-				return fmt.Errorf("parsing session: %w", err)
+			if err := jsonload.LoadRequired(args[0], &s); err != nil {
+				if jsonload.StageOf(err) == jsonload.StageParse {
+					return fmt.Errorf("parsing session: %w", err)
+				}
+				return fmt.Errorf("reading file: %w", err)
 			}
 			if s.SessionID == "" {
 				return fmt.Errorf("session_id is required in the JSON file")
@@ -1656,13 +1654,12 @@ once per model. Pass --refresh to probe again.`,
 		Short: "Install a plugin from a local directory",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			data, err := os.ReadFile(filepath.Join(args[0], "plugin.json"))
-			if err != nil {
-				return fmt.Errorf("reading plugin.json: %w", err)
-			}
 			var p plugins.Plugin
-			if err := json.Unmarshal(data, &p); err != nil {
-				return fmt.Errorf("parsing plugin.json: %w", err)
+			if err := jsonload.LoadRequired(filepath.Join(args[0], "plugin.json"), &p); err != nil {
+				if jsonload.StageOf(err) == jsonload.StageParse {
+					return fmt.Errorf("parsing plugin.json: %w", err)
+				}
+				return fmt.Errorf("reading plugin.json: %w", err)
 			}
 			pm := plugins.NewPluginManager(filepath.Join(".gocode", "plugins"))
 			if err := pm.Install(p.Name, p); err != nil {

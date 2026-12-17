@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Task is a single task item.
@@ -32,15 +34,12 @@ func NewStore(path string) *Store {
 
 // Load reads tasks from disk.
 func (s *Store) Load() error {
-	data, err := os.ReadFile(s.path)
+	found, err := jsonload.Load(s.path, &s.tasks)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
 		return err
 	}
-	if err := json.Unmarshal(data, &s.tasks); err != nil {
-		return err
+	if !found {
+		return nil
 	}
 	for _, t := range s.tasks {
 		if t.ID >= s.next {
