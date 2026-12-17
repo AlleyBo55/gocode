@@ -77,17 +77,17 @@ func (s *SwarmManager) ExecuteTool(from, name string, input map[string]interface
 		to, _ := input["to"].(string)
 		message, _ := input["message"].(string)
 		if to == "" || message == "" {
-			return apitypes.ToolResult{Output: "both \"to\" and \"message\" are required", IsError: true}, true
+			return apitypes.ErrorResult("both \"to\" and \"message\" are required"), true
 		}
 		if err := s.SendMessage(from, to, message); err != nil {
-			return apitypes.ToolResult{Output: err.Error() + "; use list_agents to see who is running", IsError: true}, true
+			return apitypes.ErrorResult(err.Error() + "; use list_agents to see who is running"), true
 		}
-		return apitypes.ToolResult{Output: fmt.Sprintf("delivered to %s; it will read the message at the start of its next turn", to)}, true
+		return apitypes.OKResult(fmt.Sprintf("delivered to %s; it will read the message at the start of its next turn", to)), true
 	case ToolListAgents:
 		agents := s.ListAgents()
 		sort.Slice(agents, func(i, j int) bool { return agents[i].Name < agents[j].Name })
 		if len(agents) == 0 {
-			return apitypes.ToolResult{Output: "no agents registered"}, true
+			return apitypes.OKResult("no agents registered"), true
 		}
 		var b strings.Builder
 		for _, a := range agents {
@@ -100,7 +100,7 @@ func (s *SwarmManager) ExecuteTool(from, name string, input map[string]interface
 			}
 			b.WriteString("\n")
 		}
-		return apitypes.ToolResult{Output: b.String()}, true
+		return apitypes.OKResult(b.String()), true
 	}
 	return apitypes.ToolResult{}, false
 }

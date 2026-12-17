@@ -207,9 +207,9 @@ type mcpToolAdapter struct {
 func (a *mcpToolAdapter) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	output, err := a.mgr.CallTool(a.toolName, params)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: output}
+	return toolimpl.OK(output)
 }
 
 // orchestratorToolAdapter adapts orchestrator delegation tools to the toolimpl.ToolExecutor interface.
@@ -221,9 +221,9 @@ type orchestratorToolAdapter struct {
 func (a *orchestratorToolAdapter) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	result := a.orch.Execute(a.toolName, params)
 	if result.IsError {
-		return toolimpl.ToolResult{Success: false, Error: result.Output}
+		return toolimpl.Fail(result.Output)
 	}
-	return toolimpl.ToolResult{Success: true, Output: result.Output}
+	return toolimpl.OK(result.Output)
 }
 
 // buildFallbackProvider wraps a single resolved provider into a FallbackProvider

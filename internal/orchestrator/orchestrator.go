@@ -229,7 +229,7 @@ func (o *Orchestrator) Execute(name string, input map[string]interface{}) apityp
 	case "orchestrator_delegate_bg":
 		return o.executeDelegateBg(input)
 	default:
-		return apitypes.ToolResult{Output: fmt.Sprintf("unknown orchestrator tool: %s", name), IsError: true}
+		return apitypes.ErrorResult(fmt.Sprintf("unknown orchestrator tool: %s", name))
 	}
 }
 
@@ -268,17 +268,17 @@ func (o *Orchestrator) executeDelegate(input map[string]interface{}) apitypes.To
 	task, _ := input["task"].(string)
 
 	if agentName == "" {
-		return apitypes.ToolResult{Output: "agent_name is required", IsError: true}
+		return apitypes.ErrorResult("agent_name is required")
 	}
 	if task == "" {
-		return apitypes.ToolResult{Output: "task is required", IsError: true}
+		return apitypes.ErrorResult("task is required")
 	}
 
 	output, err := o.Delegate(context.Background(), agentName, task)
 	if err != nil {
-		return apitypes.ToolResult{Output: err.Error(), IsError: true}
+		return apitypes.ErrorResult(err.Error())
 	}
-	return apitypes.ToolResult{Output: output}
+	return apitypes.OKResult(output)
 }
 
 func (o *Orchestrator) executeDelegateBg(input map[string]interface{}) apitypes.ToolResult {
@@ -286,19 +286,17 @@ func (o *Orchestrator) executeDelegateBg(input map[string]interface{}) apitypes.
 	task, _ := input["task"].(string)
 
 	if agentName == "" {
-		return apitypes.ToolResult{Output: "agent_name is required", IsError: true}
+		return apitypes.ErrorResult("agent_name is required")
 	}
 	if task == "" {
-		return apitypes.ToolResult{Output: "task is required", IsError: true}
+		return apitypes.ErrorResult("task is required")
 	}
 
 	// Fire and forget — the background channel is not tracked here.
 	// The BackgroundManager (in background.go) provides full lifecycle management.
 	o.DelegateBackground(context.Background(), agentName, task)
 
-	return apitypes.ToolResult{
-		Output: fmt.Sprintf("Background agent %q started for task: %s", agentName, task),
-	}
+	return apitypes.OKResult(fmt.Sprintf("Background agent %q started for task: %s", agentName, task))
 }
 
 // --- Helpers ---
@@ -360,10 +358,7 @@ type permFilteredExecutor struct {
 
 func (f *permFilteredExecutor) Execute(name string, input map[string]interface{}) apitypes.ToolResult {
 	if !f.allowed[name] {
-		return apitypes.ToolResult{
-			Output:  fmt.Sprintf("tool %q is not permitted for this sub-agent", name),
-			IsError: true,
-		}
+		return apitypes.ErrorResult(fmt.Sprintf("tool %q is not permitted for this sub-agent", name))
 	}
 	return f.inner.Execute(name, input)
 }

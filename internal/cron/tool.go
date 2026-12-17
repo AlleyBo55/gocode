@@ -68,27 +68,27 @@ func (t *ScheduleCronTool) Execute(params map[string]interface{}) toolimpl.ToolR
 	case "list":
 		return t.list()
 	default:
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("unknown action %q: must be create, delete, or list", action)}
+		return toolimpl.Fail(fmt.Sprintf("unknown action %q: must be create, delete, or list", action))
 	}
 }
 
 func (t *ScheduleCronTool) create(params map[string]interface{}) toolimpl.ToolResult {
 	expr, _ := params["expression"].(string)
 	if expr == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: expression"}
+		return toolimpl.Fail("missing required param: expression")
 	}
 	desc, _ := params["description"].(string)
 	if desc == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: description"}
+		return toolimpl.Fail("missing required param: description")
 	}
 
 	id, err := t.Scheduler.Create(expr, desc, true)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("failed to create cron job: %v", err)}
+		return toolimpl.Fail(fmt.Sprintf("failed to create cron job: %v", err))
 	}
 
 	if err := t.persist(); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("created cron job %s but failed to persist: %v", id, err)}
+		return toolimpl.Fail(fmt.Sprintf("created cron job %s but failed to persist: %v", id, err))
 	}
 
 	fields, _ := Parse(expr)
@@ -101,25 +101,25 @@ func (t *ScheduleCronTool) create(params map[string]interface{}) toolimpl.ToolRe
 		"human":       ToHuman(expr),
 		"next_run":    nextRun.Format(time.RFC3339),
 	})
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 func (t *ScheduleCronTool) delete(params map[string]interface{}) toolimpl.ToolResult {
 	id, _ := params["id"].(string)
 	if id == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: id"}
+		return toolimpl.Fail("missing required param: id")
 	}
 
 	if err := t.Scheduler.Delete(id); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("failed to delete cron job: %v", err)}
+		return toolimpl.Fail(fmt.Sprintf("failed to delete cron job: %v", err))
 	}
 
 	if err := t.persist(); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("deleted cron job %s but failed to persist: %v", id, err)}
+		return toolimpl.Fail(fmt.Sprintf("deleted cron job %s but failed to persist: %v", id, err))
 	}
 
 	data, _ := json.Marshal(map[string]string{"id": id, "status": "deleted"})
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 func (t *ScheduleCronTool) list() toolimpl.ToolResult {
@@ -141,7 +141,7 @@ func (t *ScheduleCronTool) list() toolimpl.ToolResult {
 	}
 
 	data, _ := json.Marshal(items)
-	return toolimpl.ToolResult{Success: true, Output: string(data)}
+	return toolimpl.OK(string(data))
 }
 
 // persist writes the current scheduler state to .gocode/cron.json.

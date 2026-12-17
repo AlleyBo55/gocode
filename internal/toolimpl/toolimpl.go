@@ -28,6 +28,22 @@ type ToolResult struct {
 	Error   string `json:"error,omitempty"`
 }
 
+// OK is a successful tool result carrying output and no error. Together
+// with Fail and FailWithOutput it is the one place that pairs the Success
+// flag with the Output/Error fields, so a result cannot claim success
+// while also carrying an error, or fail carrying neither.
+func OK(output string) ToolResult { return ToolResult{Success: true, Output: output} }
+
+// Fail is a failed tool result carrying only the error message.
+func Fail(message string) ToolResult { return ToolResult{Success: false, Error: message} }
+
+// FailWithOutput is a failed tool result that also keeps the partial
+// output produced before the failure (a timed-out command's captured
+// output, say) alongside the error message.
+func FailWithOutput(output, message string) ToolResult {
+	return ToolResult{Success: false, Output: output, Error: message}
+}
+
 // ToolExecutor is implemented by all concrete tool implementations.
 type ToolExecutor interface {
 	Execute(params map[string]interface{}) ToolResult
@@ -68,12 +84,12 @@ func (r *Registry) Get(name string) ToolExecutor {
 func (r *Registry) ExecuteTool(name, payload string) ToolResult {
 	executor := r.Get(name)
 	if executor == nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("tool not implemented: %s", name)}
+		return Fail(fmt.Sprintf("tool not implemented: %s", name))
 	}
 	var params map[string]interface{}
 	if payload != "" {
 		if err := json.Unmarshal([]byte(payload), &params); err != nil {
-			return ToolResult{Success: false, Error: fmt.Sprintf("invalid JSON params: %v", err)}
+			return Fail(fmt.Sprintf("invalid JSON params: %v", err))
 		}
 	}
 	if params == nil {
@@ -164,7 +180,7 @@ type BashTool struct{}
 func (t *BashTool) Execute(params map[string]interface{}) ToolResult {
 	command, _ := params["command"].(string)
 	if command == "" {
-		return ToolResult{Success: false, Error: "missing required param: command"}
+		return Fail("missing required param: command")
 	}
 
 	timeoutMs := 30000
@@ -210,20 +226,12 @@ func (t *BashTool) Execute(params map[string]interface{}) ToolResult {
 			exitCode = exitErr.ExitCode()
 		}
 		if ctx.Err() == context.DeadlineExceeded {
-			return ToolResult{
-				Success: false,
-				Output:  sb.String(),
-				Error:   fmt.Sprintf("command timed out after %dms", timeoutMs),
-			}
+			return FailWithOutput(sb.String(), fmt.Sprintf("command timed out after %dms", timeoutMs))
 		}
-		return ToolResult{
-			Success: false,
-			Output:  sb.String(),
-			Error:   fmt.Sprintf("exit code %d: %v", exitCode, err),
-		}
+		return FailWithOutput(sb.String(), fmt.Sprintf("exit code %d: %v", exitCode, err))
 	}
 
-	return ToolResult{Success: true, Output: sb.String()}
+	return OK(sb.String())
 }
 
 // --- FileReadTool ---
@@ -234,24 +242,21 @@ type FileReadTool struct{}
 func (t *FileReadTool) Execute(params map[string]interface{}) ToolResult {
 	path, _ := params["path"].(string)
 	if path == "" {
-		return ToolResult{Success: false, Error: "missing required param: path"}
+		return Fail("missing required param: path")
 	}
 
 	// Handle PDF files via the pdf package.
 	if strings.EqualFold(filepath.Ext(path), ".pdf") {
 		result, err := pdf.ReadPDF(path)
 		if err != nil {
-			return ToolResult{Success: false, Error: fmt.Sprintf("reading PDF: %v", err)}
+			return Fail(fmt.Sprintf("reading PDF: %v", err))
 		}
-		return ToolResult{
-			Success: true,
-			Output:  fmt.Sprintf("[PDF base64-encoded, %d bytes original]\n%s", result.OriginalSize, result.Base64),
-		}
+		return OK(fmt.Sprintf("[PDF base64-encoded, %d bytes original]\n%s", result.OriginalSize, result.Base64))
 	}
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("reading file: %v", err)}
+		return Fail(fmt.Sprintf("reading file: %v", err))
 	}
 
 	lines := strings.Split(string(data), "\n")
@@ -292,7 +297,7 @@ func (t *FileReadTool) Execute(params map[string]interface{}) ToolResult {
 		capped = true
 	}
 	if startLine >= endLine {
-		return ToolResult{Success: true, Output: ""}
+		return OK("")
 	}
 
 	// Add line numbers
@@ -304,7 +309,7 @@ func (t *FileReadTool) Execute(params map[string]interface{}) ToolResult {
 		fmt.Fprintf(&sb, "\n[gocode: file has %d lines; showing %d-%d. Pass start_line=%d to continue, or start_line and end_line for a specific range.]\n",
 			total, startLine+1, endLine, endLine+1)
 	}
-	return ToolResult{Success: true, Output: sb.String()}
+	return OK(sb.String())
 }
 
 // DefaultReadLines is how much of a file FileReadTool returns when no end_line
@@ -324,31 +329,31 @@ func (t *FileEditTool) Execute(params map[string]interface{}) ToolResult {
 	newText, _ := params["new_text"].(string)
 
 	if path == "" || oldText == "" {
-		return ToolResult{Success: false, Error: "missing required params: path, old_text"}
+		return Fail("missing required params: path, old_text")
 	}
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("reading file: %v", err)}
+		return Fail(fmt.Sprintf("reading file: %v", err))
 	}
 
 	content := string(data)
 	count := strings.Count(content, oldText)
 	if count == 0 {
-		return ToolResult{Success: false, Error: "old_text not found in file"}
+		return Fail("old_text not found in file")
 	}
 	if count > 1 {
-		return ToolResult{Success: false, Error: fmt.Sprintf("old_text found %d times; must be unique", count)}
+		return Fail(fmt.Sprintf("old_text found %d times; must be unique", count))
 	}
 
 	newContent := strings.Replace(content, oldText, newText, 1)
 	if err := os.WriteFile(path, []byte(newContent), 0o644); err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("writing file: %v", err)}
+		return Fail(fmt.Sprintf("writing file: %v", err))
 	}
 
 	FormatFile(path)
 
-	return ToolResult{Success: true, Output: fmt.Sprintf("Edited %s: replaced 1 occurrence", path)}
+	return OK(fmt.Sprintf("Edited %s: replaced 1 occurrence", path))
 }
 
 // --- FileWriteTool ---
@@ -361,22 +366,22 @@ func (t *FileWriteTool) Execute(params map[string]interface{}) ToolResult {
 	content, _ := params["content"].(string)
 
 	if path == "" {
-		return ToolResult{Success: false, Error: "missing required param: path"}
+		return Fail("missing required param: path")
 	}
 
 	// Create parent directories
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("creating directories: %v", err)}
+		return Fail(fmt.Sprintf("creating directories: %v", err))
 	}
 
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("writing file: %v", err)}
+		return Fail(fmt.Sprintf("writing file: %v", err))
 	}
 
 	FormatFile(path)
 
-	return ToolResult{Success: true, Output: fmt.Sprintf("Wrote %d bytes to %s", len(content), path)}
+	return OK(fmt.Sprintf("Wrote %d bytes to %s", len(content), path))
 }
 
 // --- GlobTool ---
@@ -387,7 +392,7 @@ type GlobTool struct{}
 func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 	pattern, _ := params["pattern"].(string)
 	if pattern == "" {
-		return ToolResult{Success: false, Error: "missing required param: pattern"}
+		return Fail("missing required param: pattern")
 	}
 
 	basePath, _ := params["path"].(string)
@@ -421,11 +426,11 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 		return nil
 	})
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("walking directory: %v", err)}
+		return Fail(fmt.Sprintf("walking directory: %v", err))
 	}
 
 	if len(matches) == 0 {
-		return ToolResult{Success: true, Output: "No files matched the pattern."}
+		return OK("No files matched the pattern.")
 	}
 
 	// Cap output
@@ -434,7 +439,7 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 		output = strings.Join(matches[:200], "\n")
 		output += fmt.Sprintf("\n... and %d more files", len(matches)-200)
 	}
-	return ToolResult{Success: true, Output: output}
+	return OK(output)
 }
 
 // matchGlob reports whether a walked file matches a GlobTool pattern.
@@ -492,7 +497,7 @@ type GrepTool struct{}
 func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 	pattern, _ := params["pattern"].(string)
 	if pattern == "" {
-		return ToolResult{Success: false, Error: "missing required param: pattern"}
+		return Fail("missing required param: pattern")
 	}
 
 	searchPath, _ := params["path"].(string)
@@ -548,18 +553,18 @@ func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 		return nil
 	})
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("searching: %v", err)}
+		return Fail(fmt.Sprintf("searching: %v", err))
 	}
 
 	if len(results) == 0 {
-		return ToolResult{Success: true, Output: "No matches found."}
+		return OK("No matches found.")
 	}
 
 	output := strings.Join(results, "\n")
 	if len(results) >= maxResults {
 		output += fmt.Sprintf("\n... (showing first %d results)", maxResults)
 	}
-	return ToolResult{Success: true, Output: output}
+	return OK(output)
 }
 
 // --- ListDirectoryTool ---
@@ -592,7 +597,7 @@ func (t *ListDirectoryTool) Execute(params map[string]interface{}) ToolResult {
 func (t *ListDirectoryTool) listFlat(path string) ToolResult {
 	entries, err := os.ReadDir(path)
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("reading directory: %v", err)}
+		return Fail(fmt.Sprintf("reading directory: %v", err))
 	}
 
 	var sb strings.Builder
@@ -607,9 +612,9 @@ func (t *ListDirectoryTool) listFlat(path string) ToolResult {
 		}
 	}
 	if sb.Len() == 0 {
-		return ToolResult{Success: true, Output: "Directory is empty."}
+		return OK("Directory is empty.")
 	}
-	return ToolResult{Success: true, Output: sb.String()}
+	return OK(sb.String())
 }
 
 func (t *ListDirectoryTool) listRecursive(basePath string) ToolResult {
@@ -648,15 +653,15 @@ func (t *ListDirectoryTool) listRecursive(basePath string) ToolResult {
 		return nil
 	})
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("walking directory: %v", err)}
+		return Fail(fmt.Sprintf("walking directory: %v", err))
 	}
 	if count >= maxEntries {
 		sb.WriteString(fmt.Sprintf("\n... truncated (showing first %d entries)\n", maxEntries))
 	}
 	if sb.Len() == 0 {
-		return ToolResult{Success: true, Output: "Directory is empty."}
+		return OK("Directory is empty.")
 	}
-	return ToolResult{Success: true, Output: sb.String()}
+	return OK(sb.String())
 }
 
 // --- WebFetchTool ---
@@ -667,27 +672,27 @@ type WebFetchTool struct{}
 func (t *WebFetchTool) Execute(params map[string]interface{}) ToolResult {
 	url, _ := params["url"].(string)
 	if url == "" {
-		return ToolResult{Success: false, Error: "missing required param: url"}
+		return Fail("missing required param: url")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("creating request: %v", err)}
+		return Fail(fmt.Sprintf("creating request: %v", err))
 	}
 	req.Header.Set("User-Agent", "gocode/1.0")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("fetching URL: %v", err)}
+		return Fail(fmt.Sprintf("fetching URL: %v", err))
 	}
 	defer resp.Body.Close()
 	// Read until EOF or the cap: a single Read may return only the first
 	// chunk the server flushed, truncating pages well under the cap.
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 10240)) // 10KB max
 	if err != nil {
-		return ToolResult{Success: false, Error: fmt.Sprintf("reading response body: %v", err)}
+		return Fail(fmt.Sprintf("reading response body: %v", err))
 	}
-	return ToolResult{Success: true, Output: string(body)}
+	return OK(string(body))
 }
 
 // --- WebSearchTool ---
@@ -698,7 +703,7 @@ type WebSearchTool struct{}
 func (t *WebSearchTool) Execute(params map[string]interface{}) ToolResult {
 	query, _ := params["query"].(string)
 	if query == "" {
-		return ToolResult{Success: false, Error: "missing required param: query. You MUST provide a search query string. Example: {\"query\": \"president of Indonesia 2024\"}"}
+		return Fail("missing required param: query. You MUST provide a search query string. Example: {\"query\": \"president of Indonesia 2024\"}")
 	}
 
 	encodedQuery := strings.ReplaceAll(query, " ", "+")
@@ -755,9 +760,9 @@ func (t *WebSearchTool) Execute(params map[string]interface{}) ToolResult {
 
 	result := sb.String()
 	if len(result) < 50 {
-		return ToolResult{Success: true, Output: fmt.Sprintf("No results found for %q across Wikipedia, GitHub, Reddit, Hacker News, and StackOverflow.", query)}
+		return OK(fmt.Sprintf("No results found for %q across Wikipedia, GitHub, Reddit, Hacker News, and StackOverflow.", query))
 	}
-	return ToolResult{Success: true, Output: result}
+	return OK(result)
 }
 
 func searchWikipedia(ctx context.Context, query string) (string, error) {

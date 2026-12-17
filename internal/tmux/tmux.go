@@ -189,18 +189,18 @@ type TmuxCreateTool struct {
 func (t *TmuxCreateTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	name, _ := params["name"].(string)
 	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+		return toolimpl.Fail("missing required param: name")
 	}
 	initialCmd, _ := params["command"].(string)
 
 	if err := t.Mgr.Create(name, initialCmd); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
 	msg := fmt.Sprintf("Created tmux session %q", name)
 	if initialCmd != "" {
 		msg += fmt.Sprintf(" with initial command: %s", initialCmd)
 	}
-	return toolimpl.ToolResult{Success: true, Output: msg}
+	return toolimpl.OK(msg)
 }
 
 // TmuxSendTool sends a command to a named tmux session and returns captured output.
@@ -212,18 +212,18 @@ type TmuxSendTool struct {
 func (t *TmuxSendTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	name, _ := params["name"].(string)
 	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+		return toolimpl.Fail("missing required param: name")
 	}
 	command, _ := params["command"].(string)
 	if command == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: command"}
+		return toolimpl.Fail("missing required param: command")
 	}
 
 	output, err := t.Mgr.Send(name, command)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: output}
+	return toolimpl.OK(output)
 }
 
 // TmuxReadTool captures the current visible pane content of a named session.
@@ -235,14 +235,14 @@ type TmuxReadTool struct {
 func (t *TmuxReadTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	name, _ := params["name"].(string)
 	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+		return toolimpl.Fail("missing required param: name")
 	}
 
 	output, err := t.Mgr.Read(name)
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: output}
+	return toolimpl.OK(output)
 }
 
 // TmuxKillTool terminates a named tmux session.
@@ -254,13 +254,13 @@ type TmuxKillTool struct {
 func (t *TmuxKillTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	name, _ := params["name"].(string)
 	if name == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required param: name"}
+		return toolimpl.Fail("missing required param: name")
 	}
 
 	if err := t.Mgr.Kill(name); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: err.Error()}
+		return toolimpl.Fail(err.Error())
 	}
-	return toolimpl.ToolResult{Success: true, Output: fmt.Sprintf("Killed tmux session %q", name)}
+	return toolimpl.OK(fmt.Sprintf("Killed tmux session %q", name))
 }
 
 // ---------------------------------------------------------------------------

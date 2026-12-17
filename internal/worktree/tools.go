@@ -20,7 +20,7 @@ type EnterWorktreeTool struct {
 func (t *EnterWorktreeTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	branch, _ := params["branch"].(string)
 	if branch == "" {
-		return toolimpl.ToolResult{Success: false, Error: "missing required parameter: branch"}
+		return toolimpl.Fail("missing required parameter: branch")
 	}
 
 	wtPath, _ := params["path"].(string)
@@ -31,25 +31,22 @@ func (t *EnterWorktreeTool) Execute(params map[string]interface{}) toolimpl.Tool
 	// Save original directory before changing.
 	origDir, err := os.Getwd()
 	if err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("getting current directory: %v", err)}
+		return toolimpl.Fail(fmt.Sprintf("getting current directory: %v", err))
 	}
 	t.origDir = origDir
 
 	// Create the worktree if the path doesn't exist yet.
 	if _, statErr := os.Stat(wtPath); os.IsNotExist(statErr) {
 		if createErr := t.Mgr.Create(branch, wtPath); createErr != nil {
-			return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("creating worktree: %v", createErr)}
+			return toolimpl.Fail(fmt.Sprintf("creating worktree: %v", createErr))
 		}
 	}
 
 	if err := os.Chdir(wtPath); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("entering worktree: %v", err)}
+		return toolimpl.Fail(fmt.Sprintf("entering worktree: %v", err))
 	}
 
-	return toolimpl.ToolResult{
-		Success: true,
-		Output:  fmt.Sprintf("Entered worktree at %s (branch %s)", wtPath, branch),
-	}
+	return toolimpl.OK(fmt.Sprintf("Entered worktree at %s (branch %s)", wtPath, branch))
 }
 
 // OrigDir returns the saved original directory (used by ExitWorktreeTool).
@@ -67,17 +64,14 @@ type ExitWorktreeTool struct {
 func (t *ExitWorktreeTool) Execute(params map[string]interface{}) toolimpl.ToolResult {
 	origDir := t.enterTool.OrigDir()
 	if origDir == "" {
-		return toolimpl.ToolResult{Success: false, Error: "not currently in a worktree (no saved directory)"}
+		return toolimpl.Fail("not currently in a worktree (no saved directory)")
 	}
 
 	if err := os.Chdir(origDir); err != nil {
-		return toolimpl.ToolResult{Success: false, Error: fmt.Sprintf("restoring directory: %v", err)}
+		return toolimpl.Fail(fmt.Sprintf("restoring directory: %v", err))
 	}
 
-	return toolimpl.ToolResult{
-		Success: true,
-		Output:  fmt.Sprintf("Exited worktree, restored to %s", origDir),
-	}
+	return toolimpl.OK(fmt.Sprintf("Exited worktree, restored to %s", origDir))
 }
 
 // RegisterWorktreeTools registers EnterWorktreeTool and ExitWorktreeTool in the registry.

@@ -44,7 +44,7 @@ func (c *ContextAwareReadTool) Execute(params map[string]interface{}) toolimpl.T
 	}
 
 	combined := fmt.Sprintf("--- AGENTS.md (%s) ---\n%s\n--- End AGENTS.md ---\n\n%s", agentsPath, string(agentsContent), result.Output)
-	return toolimpl.ToolResult{Success: true, Output: combined}
+	return toolimpl.OK(combined)
 }
 
 // RegisterContextAwareRead wraps the existing filereadtool in the registry
