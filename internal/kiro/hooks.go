@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // HookWhen defines when a hook triggers.
@@ -33,24 +35,16 @@ type HookDefinition struct {
 // LoadHooks reads all hook JSON files from the given directory.
 // Returns an empty slice if the directory does not exist.
 func LoadHooks(dir string) ([]HookDefinition, error) {
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		return []HookDefinition{}, nil
-	}
-
-	entries, err := os.ReadDir(dir)
+	entries, missing, err := dirlist.Files(dir, ".json")
 	if err != nil {
 		return nil, fmt.Errorf("reading hooks directory: %w", err)
+	}
+	if missing {
+		return []HookDefinition{}, nil
 	}
 
 	var hooks []HookDefinition
 	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		ext := filepath.Ext(entry.Name())
-		if ext != ".json" {
-			continue
-		}
 		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
 		if err != nil {
 			return nil, fmt.Errorf("reading hook %s: %w", entry.Name(), err)

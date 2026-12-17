@@ -3,12 +3,14 @@ package pdf
 import (
 	"encoding/base64"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 	"github.com/google/uuid"
 )
 
@@ -117,16 +119,14 @@ func ExtractPages(path string, firstPage, lastPage int) (ExtractResult, error) {
 	}
 
 	// Count generated JPEG files.
-	entries, err := os.ReadDir(outputDir)
+	entries, missing, err := dirlist.Files(outputDir, ".jpg")
 	if err != nil {
 		return ExtractResult{}, fmt.Errorf("read output dir: %w", err)
 	}
-	count := 0
-	for _, e := range entries {
-		if filepath.Ext(e.Name()) == ".jpg" {
-			count++
-		}
+	if missing {
+		return ExtractResult{}, fmt.Errorf("read output dir: %w", fs.ErrNotExist)
 	}
+	count := len(entries)
 	if count == 0 {
 		return ExtractResult{}, fmt.Errorf("pdftoppm produced no output pages; the PDF may be invalid")
 	}

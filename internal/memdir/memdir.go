@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // Scope defines memory visibility.
@@ -89,19 +91,16 @@ func (s *Store) Save(entry MemoryEntry) error {
 // Load reads all memories from a scope directory.
 func (s *Store) Load(scope Scope) ([]MemoryEntry, error) {
 	dir := s.dirForScope(scope)
-	entries, err := os.ReadDir(dir)
+	entries, missing, err := dirlist.Files(dir, ".json")
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
 		return nil, fmt.Errorf("reading memory dir: %w", err)
+	}
+	if missing {
+		return nil, nil
 	}
 
 	var memories []MemoryEntry
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
 		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
 		if err != nil {
 			continue // skip unreadable files

@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // Command represents a loaded custom slash command.
@@ -130,26 +132,23 @@ func (l *Loader) Resolve(name string, args []string) (string, error) {
 // loadDir scans a directory for .md files and parses each into a Command.
 // Returns nil slice (not error) if the directory does not exist.
 func loadDir(dir, source string) ([]Command, error) {
-	entries, err := os.ReadDir(dir)
+	entries, missing, err := dirlist.Files(dir, ".md")
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
 		return nil, fmt.Errorf("reading directory %s: %w", dir, err)
+	}
+	if missing {
+		return nil, nil
 	}
 
 	var cmds []Command
 	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
-			continue
-		}
 		path := filepath.Join(dir, entry.Name())
 		data, err := os.ReadFile(path)
 		if err != nil {
 			continue // skip unreadable files
 		}
 
-		name := strings.TrimSuffix(entry.Name(), ".md")
+		name := dirlist.Stem(entry.Name())
 		cmd := parseCommand(string(data), name, source, path)
 		cmds = append(cmds, cmd)
 	}

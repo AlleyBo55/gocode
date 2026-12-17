@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // Plugin represents an installable plugin.
@@ -66,19 +68,16 @@ func (pm *PluginManager) LoadAll() ([]Plugin, []error) {
 	var errs []error
 	all = append(all, builtinPlugins()...)
 
-	entries, err := os.ReadDir(pm.dir)
+	entries, missing, err := dirlist.Dirs(pm.dir)
 	if err != nil {
-		if os.IsNotExist(err) {
-			pm.plugins = all
-			return all, nil
-		}
 		pm.plugins = all
 		return all, []error{fmt.Errorf("reading plugins dir: %w", err)}
 	}
+	if missing {
+		pm.plugins = all
+		return all, nil
+	}
 	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
 		path := filepath.Join(pm.dir, entry.Name(), "plugin.json")
 		data, err := os.ReadFile(path)
 		if err != nil {

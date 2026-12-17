@@ -2,8 +2,11 @@ package kiro
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/dirlist"
 )
 
 // SpecFile represents a single spec file.
@@ -23,20 +26,16 @@ type SpecFeature struct {
 // LoadSpecs reads all spec feature directories from the given base directory.
 // Returns an empty slice if the directory does not exist.
 func LoadSpecs(baseDir string) ([]SpecFeature, error) {
-	if _, err := os.Stat(baseDir); os.IsNotExist(err) {
-		return []SpecFeature{}, nil
-	}
-
-	entries, err := os.ReadDir(baseDir)
+	entries, missing, err := dirlist.Dirs(baseDir)
 	if err != nil {
 		return nil, fmt.Errorf("reading specs directory: %w", err)
+	}
+	if missing {
+		return []SpecFeature{}, nil
 	}
 
 	var features []SpecFeature
 	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
 		featurePath := filepath.Join(baseDir, entry.Name())
 		files, err := loadSpecFiles(featurePath)
 		if err != nil {
@@ -52,15 +51,15 @@ func LoadSpecs(baseDir string) ([]SpecFeature, error) {
 }
 
 func loadSpecFiles(dir string) ([]SpecFile, error) {
-	entries, err := os.ReadDir(dir)
+	entries, missing, err := dirlist.Files(dir)
 	if err != nil {
 		return nil, fmt.Errorf("reading spec feature dir: %w", err)
 	}
+	if missing {
+		return nil, fmt.Errorf("reading spec feature dir: %w", fs.ErrNotExist)
+	}
 	var files []SpecFile
 	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
 		path := filepath.Join(dir, entry.Name())
 		data, err := os.ReadFile(path)
 		if err != nil {
