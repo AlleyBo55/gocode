@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/envcheck"
 	"github.com/AlleyBo55/gocode/internal/skills"
 )
 
@@ -580,21 +581,18 @@ func (m Model) handleSlashCommand(text string) (bubbletea.Model, bubbletea.Cmd) 
 
 	case lower == "/doctor":
 		var lines []string
-		checks := []struct{ name, bin string }{
-			{"git", "git"}, {"go", "go"}, {"tmux", "tmux"}, {"ast-grep", "ast-grep"},
-		}
-		for _, c := range checks {
-			if _, err := exec.LookPath(c.bin); err == nil {
-				lines = append(lines, "  ✓ "+c.name)
+		for _, tool := range envcheck.Tools() {
+			if tool.Found {
+				lines = append(lines, "  ✓ "+tool.Name)
 			} else {
-				lines = append(lines, "  ✗ "+c.name)
+				lines = append(lines, "  ✗ "+tool.Name)
 			}
 		}
-		for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY"} {
-			if os.Getenv(env) != "" {
-				lines = append(lines, "  ✓ "+env)
+		for _, cred := range envcheck.Credentials() {
+			if cred.Set {
+				lines = append(lines, "  ✓ "+cred.Name)
 			} else {
-				lines = append(lines, "  - "+env)
+				lines = append(lines, "  - "+cred.Name)
 			}
 		}
 		m.messages = append(m.messages, ChatMessage{Role: "tool", Content: strings.Join(lines, "\n")})

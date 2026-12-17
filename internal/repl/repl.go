@@ -22,6 +22,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/checkpoint"
 	"github.com/AlleyBo55/gocode/internal/customcmd"
 	"github.com/AlleyBo55/gocode/internal/dream"
+	"github.com/AlleyBo55/gocode/internal/envcheck"
 	"github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/memory"
@@ -396,29 +397,22 @@ func (r *REPL) Run(ctx context.Context) error {
 			continue
 		case CmdDoctor:
 			fmt.Fprintln(r.writer, "Checking environment...")
-			checks := []struct{ name, cmd string }{
-				{"git", "git --version"},
-				{"go", "go version"},
-				{"tmux", "tmux -V"},
-				{"ast-grep", "ast-grep --version"},
-			}
-			for _, c := range checks {
-				parts := strings.Fields(c.cmd)
-				if out, err := exec.Command(parts[0], parts[1:]...).Output(); err == nil {
-					fmt.Fprintf(r.writer, "  ✓ %s: %s\n", c.name, strings.TrimSpace(string(out)))
+			for _, tool := range envcheck.Tools() {
+				if tool.Found {
+					fmt.Fprintf(r.writer, "  ✓ %s: %s\n", tool.Name, tool.Version)
 				} else {
-					fmt.Fprintf(r.writer, "  ✗ %s: not found\n", c.name)
+					fmt.Fprintf(r.writer, "  ✗ %s: not found\n", tool.Name)
 				}
 			}
-			for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY"} {
-				if os.Getenv(env) != "" {
-					fmt.Fprintf(r.writer, "  ✓ %s: set\n", env)
+			for _, cred := range envcheck.Credentials() {
+				if cred.Set {
+					fmt.Fprintf(r.writer, "  ✓ %s: set\n", cred.Name)
 				} else {
-					fmt.Fprintf(r.writer, "  - %s: not set\n", env)
+					fmt.Fprintf(r.writer, "  - %s: not set\n", cred.Name)
 				}
 			}
 			// Check OPENAI_BASE_URL connectivity
-			if baseURL := os.Getenv("OPENAI_BASE_URL"); baseURL != "" {
+			if baseURL := envcheck.OpenAIBaseURL(); baseURL != "" {
 				fmt.Fprintf(r.writer, "  ℹ OPENAI_BASE_URL: %s\n", baseURL)
 				if _, _, err := apiclient.ResolveProvider(r.config.Model, ""); err == nil {
 					fmt.Fprintf(r.writer, "  ✓ Provider resolved for model %s\n", r.config.Model)
@@ -426,10 +420,8 @@ func (r *REPL) Run(ctx context.Context) error {
 					fmt.Fprintf(r.writer, "  ✗ Provider error: %v\n", err)
 				}
 			}
-			for _, name := range []string{"GOCODE.md", "CLAUDE.md"} {
-				if _, err := os.Stat(name); err == nil {
-					fmt.Fprintf(r.writer, "  ✓ %s: found\n", name)
-				}
+			for _, name := range envcheck.FoundProjectConfigs() {
+				fmt.Fprintf(r.writer, "  ✓ %s: found\n", name)
 			}
 			continue
 		}
