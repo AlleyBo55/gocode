@@ -149,11 +149,11 @@ func (r *ConversationRuntime) sendLoop(ctx context.Context) (*apitypes.MessageRe
 		var pendingTools []toolUseInfo
 		for _, block := range resp.Content {
 			switch block.Kind {
-			case "text":
-				assistantMsg.Content = append(assistantMsg.Content, apitypes.InputContentBlock{Kind: "text", Text: block.Text})
-			case "tool_use":
+			case apitypes.BlockText:
+				assistantMsg.Content = append(assistantMsg.Content, apitypes.InputContentBlock{Kind: apitypes.BlockText, Text: block.Text})
+			case apitypes.BlockToolUse:
 				assistantMsg.Content = append(assistantMsg.Content, apitypes.InputContentBlock{
-					Kind: "tool_use", ID: block.ID, Name: block.Name, Input: block.Input,
+					Kind: apitypes.BlockToolUse, ID: block.ID, Name: block.Name, Input: block.Input,
 				})
 				pendingTools = append(pendingTools, toolUseInfo{id: block.ID, name: block.Name, input: block.Input})
 			}
@@ -175,7 +175,7 @@ func (r *ConversationRuntime) sendLoop(ctx context.Context) (*apitypes.MessageRe
 		Type:       "message",
 		Role:       "assistant",
 		StopReason: "max_iterations",
-		Content:    []apitypes.OutputContentBlock{{Kind: "text", Text: fmt.Sprintf("Agent loop exceeded maximum of %d iterations", r.maxIter)}},
+		Content:    []apitypes.OutputContentBlock{{Kind: apitypes.BlockText, Text: fmt.Sprintf("Agent loop exceeded maximum of %d iterations", r.maxIter)}},
 		Usage:      apitypes.Usage{},
 	}, nil
 }
@@ -210,9 +210,9 @@ func (r *ConversationRuntime) streamLoop(ctx context.Context) (<-chan apitypes.S
 			if err != nil {
 				// Send an error event so the REPL can display it
 				outCh <- apitypes.StreamEvent{
-					Kind: "error",
+					Kind: apitypes.EventError,
 					BlockDelta: &apitypes.ContentBlockDelta{
-						Kind: "text_delta",
+						Kind: apitypes.DeltaText,
 						Text: "Error: " + err.Error(),
 					},
 				}
@@ -233,7 +233,7 @@ func (r *ConversationRuntime) streamLoop(ctx context.Context) (<-chan apitypes.S
 				}
 				// Track content blocks from stream events
 				switch ev.Kind {
-				case "message_start":
+				case apitypes.EventMessageStart:
 					if ev.Message != nil {
 						// Anthropic reports input tokens here and only output
 						// tokens in message_delta; reading message_delta alone
@@ -241,7 +241,7 @@ func (r *ConversationRuntime) streamLoop(ctx context.Context) (<-chan apitypes.S
 						currentUsage = ev.Message.Usage
 						turnModel = servedModel(ev.Message.Model, r.model)
 					}
-				case "content_block_start":
+				case apitypes.EventContentBlockStart:
 					if ev.ContentBlock != nil {
 						// Ensure contentBlocks is large enough for the index
 						for len(contentBlocks) <= ev.Index {
@@ -249,7 +249,7 @@ func (r *ConversationRuntime) streamLoop(ctx context.Context) (<-chan apitypes.S
 						}
 						contentBlocks[ev.Index] = *ev.ContentBlock
 					}
-				case "content_block_delta":
+				case apitypes.EventContentBlockDelta:
 					if ev.BlockDelta != nil {
 						// Grow contentBlocks if needed (OpenAI uses offset indices)
 						for len(contentBlocks) <= ev.Index {
@@ -257,13 +257,13 @@ func (r *ConversationRuntime) streamLoop(ctx context.Context) (<-chan apitypes.S
 						}
 						block := &contentBlocks[ev.Index]
 						switch ev.BlockDelta.Kind {
-						case "text_delta":
+						case apitypes.DeltaText:
 							block.Text += ev.BlockDelta.Text
-						case "input_json_delta":
+						case apitypes.DeltaInputJSON:
 							block.Input = appendJSON(block.Input, ev.BlockDelta.PartialJSON)
 						}
 					}
-				case "message_delta":
+				case apitypes.EventMessageDelta:
 					if ev.DeltaUsage != nil {
 						currentUsage = mergeUsage(currentUsage, *ev.DeltaUsage)
 					}
@@ -276,11 +276,11 @@ func (r *ConversationRuntime) streamLoop(ctx context.Context) (<-chan apitypes.S
 			assistantMsg := apitypes.InputMessage{Role: "assistant"}
 			for _, block := range contentBlocks {
 				switch block.Kind {
-				case "text":
-					assistantMsg.Content = append(assistantMsg.Content, apitypes.InputContentBlock{Kind: "text", Text: block.Text})
-				case "tool_use":
+				case apitypes.BlockText:
+					assistantMsg.Content = append(assistantMsg.Content, apitypes.InputContentBlock{Kind: apitypes.BlockText, Text: block.Text})
+				case apitypes.BlockToolUse:
 					assistantMsg.Content = append(assistantMsg.Content, apitypes.InputContentBlock{
-						Kind: "tool_use", ID: block.ID, Name: block.Name, Input: block.Input,
+						Kind: apitypes.BlockToolUse, ID: block.ID, Name: block.Name, Input: block.Input,
 					})
 					pendingTools = append(pendingTools, toolUseInfo{id: block.ID, name: block.Name, input: block.Input})
 				}
@@ -320,7 +320,7 @@ func (h *halt) response() *apitypes.MessageResponse {
 		Type:       "message",
 		Role:       "assistant",
 		StopReason: h.reason,
-		Content:    []apitypes.OutputContentBlock{{Kind: "text", Text: h.message}},
+		Content:    []apitypes.OutputContentBlock{{Kind: apitypes.BlockText, Text: h.message}},
 	}
 }
 
@@ -328,8 +328,8 @@ func (h *halt) response() *apitypes.MessageResponse {
 // BlockDelta, the same one provider failures use.
 func (h *halt) event() apitypes.StreamEvent {
 	return apitypes.StreamEvent{
-		Kind:       "error",
-		BlockDelta: &apitypes.ContentBlockDelta{Kind: "text_delta", Text: h.message},
+		Kind:       apitypes.EventError,
+		BlockDelta: &apitypes.ContentBlockDelta{Kind: apitypes.DeltaText, Text: h.message},
 	}
 }
 
@@ -531,7 +531,7 @@ func (r *ConversationRuntime) SummarizeAndReset(ctx context.Context) (string, er
 
 	r.session = append(r.session, apitypes.InputMessage{
 		Role:    "user",
-		Content: []apitypes.InputContentBlock{{Kind: "text", Text: summaryPrompt}},
+		Content: []apitypes.InputContentBlock{{Kind: apitypes.BlockText, Text: summaryPrompt}},
 	})
 
 	resp, err := r.provider.SendMessage(ctx, r.buildRequest())
@@ -543,7 +543,7 @@ func (r *ConversationRuntime) SummarizeAndReset(ctx context.Context) (string, er
 
 	var summary string
 	for _, block := range resp.Content {
-		if block.Kind == "text" {
+		if block.Kind == apitypes.BlockText {
 			summary += block.Text
 		}
 	}
@@ -552,12 +552,12 @@ func (r *ConversationRuntime) SummarizeAndReset(ctx context.Context) (string, er
 	r.session = []apitypes.InputMessage{
 		{
 			Role: "user",
-			Content: []apitypes.InputContentBlock{{Kind: "text",
+			Content: []apitypes.InputContentBlock{{Kind: apitypes.BlockText,
 				Text: "Here is a summary of our previous conversation:\n\n" + summary + "\n\nPlease continue from where we left off."}},
 		},
 		{
 			Role: "assistant",
-			Content: []apitypes.InputContentBlock{{Kind: "text",
+			Content: []apitypes.InputContentBlock{{Kind: apitypes.BlockText,
 				Text: "Got it, I have the context from our previous conversation. How can I help you next?"}},
 		},
 	}

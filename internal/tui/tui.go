@@ -238,12 +238,12 @@ func (m Model) sendMessage(text string) bubbletea.Cmd {
 		var toolEvents []ChatMessage
 		for ev := range eventCh {
 			switch ev.Kind {
-			case "content_block_delta":
-				if ev.BlockDelta != nil && ev.BlockDelta.Kind == "text_delta" {
+			case apitypes.EventContentBlockDelta:
+				if ev.BlockDelta != nil && ev.BlockDelta.Kind == apitypes.DeltaText {
 					fullText.WriteString(ev.BlockDelta.Text)
 				}
-			case "content_block_start":
-				if ev.ContentBlock != nil && ev.ContentBlock.Kind == "tool_use" {
+			case apitypes.EventContentBlockStart:
+				if ev.ContentBlock != nil && ev.ContentBlock.Kind == apitypes.BlockToolUse {
 					toolEvents = append(toolEvents, ChatMessage{
 						Role:    "tool",
 						Content: "⚡ " + ev.ContentBlock.Name,

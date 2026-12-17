@@ -157,24 +157,24 @@ func (p Prober) checkStreaming(parent context.Context) (Check, apitypes.Usage) {
 	)
 	for ev := range ch {
 		switch ev.Kind {
-		case "message_start":
+		case apitypes.EventMessageStart:
 			if ev.Message != nil {
 				usage = ev.Message.Usage
 			}
-		case "content_block_delta":
-			if ev.BlockDelta != nil && ev.BlockDelta.Kind == "text_delta" && ev.BlockDelta.Text != "" {
+		case apitypes.EventContentBlockDelta:
+			if ev.BlockDelta != nil && ev.BlockDelta.Kind == apitypes.DeltaText && ev.BlockDelta.Text != "" {
 				if firstToken == 0 {
 					firstToken = time.Since(start)
 				}
 				text.WriteString(ev.BlockDelta.Text)
 			}
-		case "message_delta":
+		case apitypes.EventMessageDelta:
 			if ev.DeltaUsage != nil {
 				usage = mergeUsage(usage, *ev.DeltaUsage)
 			}
-		case "message_stop":
+		case apitypes.EventMessageStop:
 			sawStop = true
-		case "error":
+		case apitypes.EventError:
 			if ev.BlockDelta != nil {
 				errText = ev.BlockDelta.Text
 			} else {
@@ -318,7 +318,7 @@ func weatherTool() apitypes.ToolDef {
 func weatherCalls(resp *apitypes.MessageResponse) []apitypes.OutputContentBlock {
 	var out []apitypes.OutputContentBlock
 	for _, b := range resp.Content {
-		if b.Kind == "tool_use" && strings.EqualFold(b.Name, "get_weather") {
+		if b.Kind == apitypes.BlockToolUse && strings.EqualFold(b.Name, "get_weather") {
 			out = append(out, b)
 		}
 	}
@@ -328,7 +328,7 @@ func weatherCalls(resp *apitypes.MessageResponse) []apitypes.OutputContentBlock 
 func textOf(resp *apitypes.MessageResponse) string {
 	var b strings.Builder
 	for _, block := range resp.Content {
-		if block.Kind == "text" {
+		if block.Kind == apitypes.BlockText {
 			b.WriteString(block.Text)
 		}
 	}

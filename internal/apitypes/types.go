@@ -38,7 +38,7 @@ type InputMessage struct {
 func UserText(text string) InputMessage {
 	return InputMessage{
 		Role:    "user",
-		Content: []InputContentBlock{{Kind: "text", Text: text}},
+		Content: []InputContentBlock{{Kind: BlockText, Text: text}},
 	}
 }
 
@@ -47,7 +47,7 @@ func UserToolResult(toolUseID, content string, isError bool) InputMessage {
 	return InputMessage{
 		Role: "user",
 		Content: []InputContentBlock{{
-			Kind:      "tool_result",
+			Kind:      BlockToolResult,
 			ToolUseID: toolUseID,
 			Content:   content,
 			IsError:   isError,
@@ -78,14 +78,14 @@ func UserImageAndText(text string, imagePath string) (InputMessage, error) {
 
 	blocks := []InputContentBlock{
 		{
-			Kind: "image",
+			Kind: BlockImage,
 			Source: &ImageSource{
 				Type:      "base64",
 				MediaType: mediaType,
 				Data:      encoded,
 			},
 		},
-		{Kind: "text", Text: text},
+		{Kind: BlockText, Text: text},
 	}
 
 	return InputMessage{Role: "user", Content: blocks}, nil
@@ -99,7 +99,7 @@ type ImageSource struct {
 }
 
 // InputContentBlock is a union type with Kind discriminator.
-// Kind: "text", "tool_use", "tool_result", "image"
+// Kind is one of the Block*/Delta* constants in kinds.go.
 type InputContentBlock struct {
 	Kind      string          `json:"type"`
 	Text      string          `json:"text,omitempty"`
@@ -167,7 +167,7 @@ func (r *MessageResponse) TotalTokens() int {
 }
 
 // OutputContentBlock is a union type with Kind discriminator.
-// Kind: "text", "tool_use", "thinking", "redacted_thinking"
+// Kind is one of the Block*/Delta* constants in kinds.go.
 type OutputContentBlock struct {
 	Kind      string          `json:"type"`
 	Text      string          `json:"text,omitempty"`
@@ -227,12 +227,12 @@ func (e *StreamEvent) UnmarshalJSON(data []byte) error {
 
 	if len(e.RawDelta) > 0 {
 		switch e.Kind {
-		case "content_block_delta":
+		case EventContentBlockDelta:
 			var bd ContentBlockDelta
 			if err := json.Unmarshal(e.RawDelta, &bd); err == nil {
 				e.BlockDelta = &bd
 			}
-		case "message_delta":
+		case EventMessageDelta:
 			var dp DeltaPayload
 			if err := json.Unmarshal(e.RawDelta, &dp); err == nil {
 				e.Delta = &dp
@@ -249,7 +249,7 @@ type DeltaPayload struct {
 }
 
 // ContentBlockDelta is a union for incremental content updates.
-// Kind: "text_delta", "input_json_delta", "thinking_delta", "signature_delta"
+// Kind is one of the Block*/Delta* constants in kinds.go.
 type ContentBlockDelta struct {
 	Kind        string `json:"type"`
 	Text        string `json:"text,omitempty"`

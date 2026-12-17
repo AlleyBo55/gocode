@@ -73,7 +73,7 @@ func anthropicWireRequest(req apitypes.MessageRequest, cache bool) anthropicRequ
 // the instructions and tools. The two blocks hold exactly the original text.
 func systemBlocks(system string, cache bool) []apitypes.InputContentBlock {
 	if !cache {
-		return []apitypes.InputContentBlock{{Kind: "text", Text: system}}
+		return []apitypes.InputContentBlock{{Kind: apitypes.BlockText, Text: system}}
 	}
 	stable, volatile := system, ""
 	if i := strings.LastIndex(system, "\n"+apitypes.VolatileSystemHeading+"\n"); i >= 0 {
@@ -81,11 +81,11 @@ func systemBlocks(system string, cache bool) []apitypes.InputContentBlock {
 	}
 	// The API rejects whitespace-only text blocks.
 	if strings.TrimSpace(stable) == "" || strings.TrimSpace(volatile) == "" {
-		return []apitypes.InputContentBlock{{Kind: "text", Text: system, CacheControl: apitypes.EphemeralCache()}}
+		return []apitypes.InputContentBlock{{Kind: apitypes.BlockText, Text: system, CacheControl: apitypes.EphemeralCache()}}
 	}
 	return []apitypes.InputContentBlock{
-		{Kind: "text", Text: stable, CacheControl: apitypes.EphemeralCache()},
-		{Kind: "text", Text: volatile},
+		{Kind: apitypes.BlockText, Text: stable, CacheControl: apitypes.EphemeralCache()},
+		{Kind: apitypes.BlockText, Text: volatile},
 	}
 }
 

@@ -901,7 +901,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 					messages = append(messages, apitypes.InputMessage{
 						Role: msg.Role,
 						Content: []apitypes.InputContentBlock{
-							{Kind: "text", Text: msg.Content},
+							{Kind: apitypes.BlockText, Text: msg.Content},
 						},
 					})
 				}
@@ -1304,7 +1304,7 @@ once per model. Pass --refresh to probe again.`,
 				// Extract result text from response
 				var resultText string
 				for _, block := range resp.Content {
-					if block.Kind == "text" {
+					if block.Kind == apitypes.BlockText {
 						resultText += block.Text
 					}
 				}

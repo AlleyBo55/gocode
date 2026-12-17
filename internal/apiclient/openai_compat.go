@@ -243,9 +243,9 @@ func translateMessage(msg apitypes.InputMessage) []map[string]interface{} {
 		var toolCalls []map[string]interface{}
 		for _, block := range msg.Content {
 			switch block.Kind {
-			case "text":
+			case apitypes.BlockText:
 				text += block.Text
-			case "tool_use":
+			case apitypes.BlockToolUse:
 				toolCalls = append(toolCalls, map[string]interface{}{
 					"id":   block.ID,
 					"type": "function",
@@ -266,11 +266,43 @@ func translateMessage(msg apitypes.InputMessage) []map[string]interface{} {
 		return []map[string]interface{}{m}
 	}
 	var result []map[string]interface{}
+	// An image block has no plain-string form in the OpenAI shape: it
+	// travels as an image_url part alongside the text parts of one user
+	// message. Without this case the image was silently dropped and the
+	// model answered about a picture it never saw. Messages with no image
+	// keep the exact legacy shape below.
+	hasImage := false
+	for _, block := range msg.Content {
+		if block.Kind == apitypes.BlockImage && block.Source != nil {
+			hasImage = true
+		}
+	}
+	var parts []map[string]interface{}
+	flushParts := func() {
+		if len(parts) > 0 {
+			result = append(result, map[string]interface{}{"role": "user", "content": parts})
+			parts = nil
+		}
+	}
 	for _, block := range msg.Content {
 		switch block.Kind {
-		case "text":
-			result = append(result, map[string]interface{}{"role": "user", "content": block.Text})
-		case "tool_result":
+		case apitypes.BlockText:
+			if hasImage {
+				parts = append(parts, map[string]interface{}{"type": "text", "text": block.Text})
+			} else {
+				result = append(result, map[string]interface{}{"role": "user", "content": block.Text})
+			}
+		case apitypes.BlockImage:
+			if block.Source != nil {
+				parts = append(parts, map[string]interface{}{
+					"type": "image_url",
+					"image_url": map[string]interface{}{
+						"url": "data:" + block.Source.MediaType + ";base64," + block.Source.Data,
+					},
+				})
+			}
+		case apitypes.BlockToolResult:
+			flushParts()
 			result = append(result, map[string]interface{}{
 				"role":         "tool",
 				"tool_call_id": block.ToolUseID,
@@ -278,6 +310,7 @@ func translateMessage(msg apitypes.InputMessage) []map[string]interface{} {
 			})
 		}
 	}
+	flushParts()
 	return result
 }
 
@@ -369,11 +402,11 @@ func normalizeResponse(model string, resp chatCompletionResponse) (*apitypes.Mes
 	choice := resp.Choices[0]
 	var content []apitypes.OutputContentBlock
 	if choice.Message.Content != "" {
-		content = append(content, apitypes.OutputContentBlock{Kind: "text", Text: choice.Message.Content})
+		content = append(content, apitypes.OutputContentBlock{Kind: apitypes.BlockText, Text: choice.Message.Content})
 	}
 	for _, tc := range choice.Message.ToolCalls {
 		content = append(content, apitypes.OutputContentBlock{
-			Kind:  "tool_use",
+			Kind:  apitypes.BlockToolUse,
 			ID:    tc.ID,
 			Name:  tc.Function.Name,
 			Input: parseToolArguments(tc.Function.Arguments),
@@ -527,7 +560,7 @@ func (s *streamState) ingestChunk(chunk chatCompletionChunk) []apitypes.StreamEv
 			m = s.model
 		}
 		events = append(events, apitypes.StreamEvent{
-			Kind: "message_start",
+			Kind: apitypes.EventMessageStart,
 			Message: &apitypes.MessageResponse{
 				ID: chunk.ID, Type: "message", Role: "assistant", Model: m,
 			},
@@ -541,13 +574,13 @@ func (s *streamState) ingestChunk(chunk chatCompletionChunk) []apitypes.StreamEv
 			if !s.textStarted {
 				s.textStarted = true
 				events = append(events, apitypes.StreamEvent{
-					Kind: "content_block_start", Index: 0,
-					ContentBlock: &apitypes.OutputContentBlock{Kind: "text"},
+					Kind: apitypes.EventContentBlockStart, Index: 0,
+					ContentBlock: &apitypes.OutputContentBlock{Kind: apitypes.BlockText},
 				})
 			}
 			events = append(events, apitypes.StreamEvent{
-				Kind: "content_block_delta", Index: 0,
-				BlockDelta: &apitypes.ContentBlockDelta{Kind: "text_delta", Text: choice.Delta.Content},
+				Kind: apitypes.EventContentBlockDelta, Index: 0,
+				BlockDelta: &apitypes.ContentBlockDelta{Kind: apitypes.DeltaText, Text: choice.Delta.Content},
 			})
 		}
 		for _, tc := range choice.Delta.ToolCalls {
@@ -567,14 +600,14 @@ func (s *streamState) ingestChunk(chunk chatCompletionChunk) []apitypes.StreamEv
 			if !st.started && st.name != "" {
 				st.started = true
 				events = append(events, apitypes.StreamEvent{
-					Kind: "content_block_start", Index: blockIdx,
-					ContentBlock: &apitypes.OutputContentBlock{Kind: "tool_use", ID: st.id, Name: st.name, Input: json.RawMessage("{}")},
+					Kind: apitypes.EventContentBlockStart, Index: blockIdx,
+					ContentBlock: &apitypes.OutputContentBlock{Kind: apitypes.BlockToolUse, ID: st.id, Name: st.name, Input: json.RawMessage("{}")},
 				})
 			}
 			if tc.Function.Arguments != "" && st.started {
 				events = append(events, apitypes.StreamEvent{
-					Kind: "content_block_delta", Index: blockIdx,
-					BlockDelta: &apitypes.ContentBlockDelta{Kind: "input_json_delta", PartialJSON: tc.Function.Arguments},
+					Kind: apitypes.EventContentBlockDelta, Index: blockIdx,
+					BlockDelta: &apitypes.ContentBlockDelta{Kind: apitypes.DeltaInputJSON, PartialJSON: tc.Function.Arguments},
 				})
 			}
 		}
@@ -583,7 +616,7 @@ func (s *streamState) ingestChunk(chunk chatCompletionChunk) []apitypes.StreamEv
 			for _, st := range s.toolCalls {
 				if st.started && !st.stopped {
 					st.stopped = true
-					events = append(events, apitypes.StreamEvent{Kind: "content_block_stop", Index: st.index + 1})
+					events = append(events, apitypes.StreamEvent{Kind: apitypes.EventContentBlockStop, Index: st.index + 1})
 				}
 			}
 		}
@@ -598,12 +631,12 @@ func (s *streamState) finish() []apitypes.StreamEvent {
 	s.finished = true
 	var events []apitypes.StreamEvent
 	if s.textStarted {
-		events = append(events, apitypes.StreamEvent{Kind: "content_block_stop", Index: 0})
+		events = append(events, apitypes.StreamEvent{Kind: apitypes.EventContentBlockStop, Index: 0})
 	}
 	for _, st := range s.toolCalls {
 		if st.started && !st.stopped {
 			st.stopped = true
-			events = append(events, apitypes.StreamEvent{Kind: "content_block_stop", Index: st.index + 1})
+			events = append(events, apitypes.StreamEvent{Kind: apitypes.EventContentBlockStop, Index: st.index + 1})
 		}
 	}
 	if s.messageStarted {
@@ -616,11 +649,11 @@ func (s *streamState) finish() []apitypes.StreamEvent {
 			usage = *s.usage
 		}
 		events = append(events, apitypes.StreamEvent{
-			Kind:       "message_delta",
+			Kind:       apitypes.EventMessageDelta,
 			Delta:      &apitypes.DeltaPayload{StopReason: stopReason},
 			DeltaUsage: &usage,
 		})
-		events = append(events, apitypes.StreamEvent{Kind: "message_stop"})
+		events = append(events, apitypes.StreamEvent{Kind: apitypes.EventMessageStop})
 	}
 	return events
 }
