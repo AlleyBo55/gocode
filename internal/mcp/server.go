@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/jsonrpc"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/runtime"
@@ -23,29 +24,12 @@ import (
 )
 
 // --- JSON-RPC types ---
+// The envelope itself lives in internal/jsonrpc, shared with the MCP and
+// LSP clients; these aliases keep the MCP-facing names.
 
-// MCPRequest represents a JSON-RPC 2.0 request or notification.
-type MCPRequest struct {
-	JSONRPC string                 `json:"jsonrpc"`
-	ID      interface{}            `json:"id,omitempty"`
-	Method  string                 `json:"method"`
-	Params  map[string]interface{} `json:"params,omitempty"`
-}
-
-// MCPResponse represents a JSON-RPC 2.0 response.
-type MCPResponse struct {
-	JSONRPC string      `json:"jsonrpc"`
-	ID      interface{} `json:"id"`
-	Result  interface{} `json:"result,omitempty"`
-	Error   *MCPError   `json:"error,omitempty"`
-}
-
-// MCPError represents a JSON-RPC 2.0 error object.
-type MCPError struct {
-	Code    int         `json:"code"`
-	Message string      `json:"message"`
-	Data    interface{} `json:"data,omitempty"`
-}
+type MCPRequest = jsonrpc.ServerRequest
+type MCPResponse = jsonrpc.ServerResponse
+type MCPError = jsonrpc.Error
 
 // --- MCP content types ---
 
@@ -126,11 +110,7 @@ func (s *MCPServer) HandleRequest(req MCPRequest) *MCPResponse {
 		return nil
 
 	case "ping":
-		return &MCPResponse{
-			JSONRPC: "2.0",
-			ID:      req.ID,
-			Result:  map[string]interface{}{},
-		}
+		return jsonrpc.Result(req.ID, map[string]interface{}{})
 
 	// --- Tools ---
 	case "tools/list":
@@ -141,37 +121,25 @@ func (s *MCPServer) HandleRequest(req MCPRequest) *MCPResponse {
 
 	// --- Unsupported but known ---
 	case "resources/list":
-		return &MCPResponse{
-			JSONRPC: "2.0",
-			ID:      req.ID,
-			Result:  map[string]interface{}{"resources": []interface{}{}},
-		}
+		return jsonrpc.Result(req.ID, map[string]interface{}{"resources": []interface{}{}})
 
 	case "resources/read":
-		return s.errorResponse(req.ID, -32602, "Resource not found", nil)
+		return s.errorResponse(req.ID, jsonrpc.InvalidParams, "Resource not found", nil)
 
 	case "prompts/list":
-		return &MCPResponse{
-			JSONRPC: "2.0",
-			ID:      req.ID,
-			Result:  map[string]interface{}{"prompts": []interface{}{}},
-		}
+		return jsonrpc.Result(req.ID, map[string]interface{}{"prompts": []interface{}{}})
 
 	case "prompts/get":
-		return s.errorResponse(req.ID, -32602, "Prompt not found", nil)
+		return s.errorResponse(req.ID, jsonrpc.InvalidParams, "Prompt not found", nil)
 
 	case "logging/setLevel":
-		return &MCPResponse{
-			JSONRPC: "2.0",
-			ID:      req.ID,
-			Result:  map[string]interface{}{},
-		}
+		return jsonrpc.Result(req.ID, map[string]interface{}{})
 
 	default:
 		if req.ID == nil {
 			return nil
 		}
-		return s.errorResponse(req.ID, -32601, "Method not found", req.Method)
+		return s.errorResponse(req.ID, jsonrpc.MethodNotFound, "Method not found", req.Method)
 	}
 }
 
@@ -189,11 +157,7 @@ func (s *MCPServer) handleInitialize(req MCPRequest) *MCPResponse {
 		},
 	}
 	s.initialized = true
-	return &MCPResponse{
-		JSONRPC: "2.0",
-		ID:      req.ID,
-		Result:  result,
-	}
+	return jsonrpc.Result(req.ID, result)
 }
 
 func (s *MCPServer) handleToolsList(req MCPRequest) *MCPResponse {
@@ -201,21 +165,17 @@ func (s *MCPServer) handleToolsList(req MCPRequest) *MCPResponse {
 	defs := s.ToolRegistry.GetToolDefinitions()
 	defs = append(defs, s.gocodeToolDefinitions()...)
 
-	return &MCPResponse{
-		JSONRPC: "2.0",
-		ID:      req.ID,
-		Result:  map[string]interface{}{"tools": defs},
-	}
+	return jsonrpc.Result(req.ID, map[string]interface{}{"tools": defs})
 }
 
 func (s *MCPServer) handleToolsCall(req MCPRequest) *MCPResponse {
 	if req.Params == nil {
-		return s.errorResponse(req.ID, -32602, "Invalid params", "params is required")
+		return s.errorResponse(req.ID, jsonrpc.InvalidParams, "Invalid params", "params is required")
 	}
 
 	name, ok := req.Params["name"].(string)
 	if !ok || name == "" {
-		return s.errorResponse(req.ID, -32602, "Invalid params", "missing required param: name")
+		return s.errorResponse(req.ID, jsonrpc.InvalidParams, "Invalid params", "missing required param: name")
 	}
 
 	// Extract arguments
@@ -246,30 +206,22 @@ func (s *MCPServer) handleToolsCall(req MCPRequest) *MCPResponse {
 			text = result.Output
 		}
 
-		return &MCPResponse{
-			JSONRPC: "2.0",
-			ID:      req.ID,
-			Result: map[string]interface{}{
-				"content": []TextContent{{Type: "text", Text: text}},
-				"isError": isError,
-			},
-		}
+		return jsonrpc.Result(req.ID, map[string]interface{}{
+			"content": []TextContent{{Type: "text", Text: text}},
+			"isError": isError,
+		})
 	}
 
 	// Tool exists in registry but has no implementation
 	_, err := s.ToolRegistry.GetTool(name)
 	if err != nil {
-		return s.errorResponse(req.ID, -32602, "Invalid params", fmt.Sprintf("tool not found: %s", name))
+		return s.errorResponse(req.ID, jsonrpc.InvalidParams, "Invalid params", fmt.Sprintf("tool not found: %s", name))
 	}
 
-	return &MCPResponse{
-		JSONRPC: "2.0",
-		ID:      req.ID,
-		Result: map[string]interface{}{
-			"content": []TextContent{{Type: "text", Text: fmt.Sprintf("Tool %s is registered but has no implementation yet.", name)}},
-			"isError": true,
-		},
-	}
+	return jsonrpc.Result(req.ID, map[string]interface{}{
+		"content": []TextContent{{Type: "text", Text: fmt.Sprintf("Tool %s is registered but has no implementation yet.", name)}},
+		"isError": true,
+	})
 }
 
 // =============================================================================
@@ -535,29 +487,17 @@ func (s *MCPServer) execManifest(args map[string]interface{}) *MCPResponse {
 // --- Helpers ---
 
 func (s *MCPServer) errorResponse(id interface{}, code int, message string, data interface{}) *MCPResponse {
-	return &MCPResponse{
-		JSONRPC: "2.0",
-		ID:      id,
-		Error: &MCPError{
-			Code:    code,
-			Message: message,
-			Data:    data,
-		},
-	}
+	return jsonrpc.ErrorResponse(id, code, message, data)
 }
 
 // textResult creates a standard MCP tools/call response with text content.
 // The id field is filled by the caller via handleToolsCall. We pass nil here
 // and it gets set by the response routing (since gocode tools return the full MCPResponse).
 func (s *MCPServer) textResult(id interface{}, isError bool, text string) *MCPResponse {
-	return &MCPResponse{
-		JSONRPC: "2.0",
-		ID:      id,
-		Result: map[string]interface{}{
-			"content": []TextContent{{Type: "text", Text: text}},
-			"isError": isError,
-		},
-	}
+	return jsonrpc.Result(id, map[string]interface{}{
+		"content": []TextContent{{Type: "text", Text: text}},
+		"isError": isError,
+	})
 }
 
 func intArg(args map[string]interface{}, key string, defaultVal int) int {
@@ -597,15 +537,7 @@ func (s *MCPServer) ServeStdioWithReaderWriter(r io.Reader, w io.Writer) error {
 
 		var req MCPRequest
 		if err := json.Unmarshal([]byte(line), &req); err != nil {
-			resp := MCPResponse{
-				JSONRPC: "2.0",
-				ID:      nil,
-				Error: &MCPError{
-					Code:    -32700,
-					Message: "Parse error",
-					Data:    err.Error(),
-				},
-			}
+			resp := jsonrpc.ErrorResponse(nil, jsonrpc.ParseError, "Parse error", err.Error())
 			respBytes, _ := json.Marshal(resp)
 			fmt.Fprintln(writer, string(respBytes))
 			writer.Flush()
@@ -624,15 +556,7 @@ func (s *MCPServer) ServeStdioWithReaderWriter(r io.Reader, w io.Writer) error {
 
 		respBytes, err := json.Marshal(resp)
 		if err != nil {
-			errResp := MCPResponse{
-				JSONRPC: "2.0",
-				ID:      req.ID,
-				Error: &MCPError{
-					Code:    -32603,
-					Message: "Internal error",
-					Data:    err.Error(),
-				},
-			}
+			errResp := jsonrpc.ErrorResponse(req.ID, jsonrpc.InternalError, "Internal error", err.Error())
 			respBytes, _ = json.Marshal(errResp)
 		}
 		fmt.Fprintln(writer, string(respBytes))
@@ -677,15 +601,7 @@ func (s *MCPServer) HTTPHandler() http.Handler {
 
 		var req MCPRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			resp := MCPResponse{
-				JSONRPC: "2.0",
-				ID:      nil,
-				Error: &MCPError{
-					Code:    -32700,
-					Message: "Parse error",
-					Data:    err.Error(),
-				},
-			}
+			resp := jsonrpc.ErrorResponse(nil, jsonrpc.ParseError, "Parse error", err.Error())
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(resp)
 			return

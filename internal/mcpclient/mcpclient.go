@@ -14,36 +14,16 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/jsonrpc"
 )
 
-// --- JSON-RPC types (local to avoid circular imports with internal/mcp) ---
+// --- JSON-RPC types ---
+// The envelope lives in internal/jsonrpc, a leaf package shared with the
+// MCP server and the LSP client (no circular import through internal/mcp).
 
-// jsonRPCRequest represents a JSON-RPC 2.0 request.
-type jsonRPCRequest struct {
-	JSONRPC string      `json:"jsonrpc"`
-	ID      int64       `json:"id"`
-	Method  string      `json:"method"`
-	Params  interface{} `json:"params,omitempty"`
-}
-
-// jsonRPCResponse represents a JSON-RPC 2.0 response.
-type jsonRPCResponse struct {
-	JSONRPC string          `json:"jsonrpc"`
-	ID      int64           `json:"id"`
-	Result  json.RawMessage `json:"result,omitempty"`
-	Error   *jsonRPCError   `json:"error,omitempty"`
-}
-
-// jsonRPCError represents a JSON-RPC 2.0 error object.
-type jsonRPCError struct {
-	Code    int             `json:"code"`
-	Message string          `json:"message"`
-	Data    json.RawMessage `json:"data,omitempty"`
-}
-
-func (e *jsonRPCError) Error() string {
-	return fmt.Sprintf("JSON-RPC error %d: %s", e.Code, e.Message)
-}
+type jsonRPCRequest = jsonrpc.Request
+type jsonRPCResponse = jsonrpc.Response
+type jsonRPCError = jsonrpc.Error
 
 // --- MCP protocol types ---
 
@@ -219,12 +199,7 @@ func (sc *ServerConn) send(method string, params interface{}) (*jsonRPCResponse,
 	}
 
 	id := sc.nextRequestID()
-	req := jsonRPCRequest{
-		JSONRPC: "2.0",
-		ID:      id,
-		Method:  method,
-		Params:  params,
-	}
+	req := jsonrpc.NewRequest(id, method, params)
 
 	body, err := json.Marshal(req)
 	if err != nil {
@@ -449,12 +424,7 @@ func (m *Manager) connectServer(def ServerDef) error {
 
 // sendNotification sends a JSON-RPC notification (no id, no response expected).
 func (m *Manager) sendNotification(sc *ServerConn, method string, params interface{}) {
-	type notification struct {
-		JSONRPC string      `json:"jsonrpc"`
-		Method  string      `json:"method"`
-		Params  interface{} `json:"params,omitempty"`
-	}
-	msg := notification{JSONRPC: "2.0", Method: method, Params: params}
+	msg := jsonrpc.NewNotification(method, params)
 	body, err := json.Marshal(msg)
 	if err != nil {
 		return
