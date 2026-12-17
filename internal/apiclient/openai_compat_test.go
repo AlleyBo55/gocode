@@ -377,11 +377,23 @@ func TestNormalizeFinishReasonAndToolArguments(t *testing.T) {
 	}
 }
 
-func TestOpenAiCompatKindOnlyDistinguishesXai(t *testing.T) {
-	if k := (&OpenAiCompatProvider{Config: OpenAiCompatConfig{ProviderName: "xAI"}}).Kind(); k != ProviderXai {
-		t.Errorf("xAI kind = %v", k)
+func TestOpenAiCompatKindFollowsCatalog(t *testing.T) {
+	// A name-only config resolves through the catalog, so every provider
+	// reports its own kind, not just xAI and Novita.
+	for name, want := range map[string]ProviderKind{
+		"xAI": ProviderXai, "Groq": ProviderGroq, "Novita AI": ProviderNovita,
+		"DeepSeek": ProviderDeepSeek, "Azure OpenAI": ProviderAzure,
+	} {
+		if k := (&OpenAiCompatProvider{Config: OpenAiCompatConfig{ProviderName: name}}).Kind(); k != want {
+			t.Errorf("%s kind = %v, want %v", name, k, want)
+		}
 	}
-	if k := (&OpenAiCompatProvider{Config: OpenAiCompatConfig{ProviderName: "Groq"}}).Kind(); k != ProviderOpenAi {
-		t.Errorf("Groq kind = %v", k)
+	// An explicit Kind wins over the name, and an unknown name (a local
+	// server, a custom endpoint) keeps the OpenAI default.
+	if k := (&OpenAiCompatProvider{Config: OpenAiCompatConfig{Kind: ProviderMistral, ProviderName: "xAI"}}).Kind(); k != ProviderMistral {
+		t.Errorf("explicit kind = %v", k)
+	}
+	if k := (&OpenAiCompatProvider{Config: OpenAiCompatConfig{ProviderName: "Ollama (local)"}}).Kind(); k != ProviderOpenAi {
+		t.Errorf("unknown kind = %v", k)
 	}
 }

@@ -124,17 +124,11 @@ func LooksLocal(model string) bool {
 // HasAnyProviderCredentials reports whether any hosted provider is configured,
 // by key or by a custom OpenAI-compatible endpoint.
 func HasAnyProviderCredentials() bool {
-	for _, env := range []string{
-		"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY", "OPENAI_BASE_URL",
-		"GEMINI_API_KEY", "GOOGLE_API_KEY", "XAI_API_KEY", "OPENROUTER_API_KEY",
-		"TOGETHER_API_KEY", "GROQ_API_KEY", "MISTRAL_API_KEY", "DEEPSEEK_API_KEY",
-		"AZURE_OPENAI_API_KEY",
-	} {
-		if envNonEmpty(env) {
-			return true
-		}
+	if _, ok := FirstCredentialedProvider(); ok {
+		return true
 	}
-	return false
+	// A custom OpenAI-compatible endpoint counts on its own, key or not.
+	return envNonEmpty("OPENAI_BASE_URL")
 }
 
 // SuggestLocalModel picks the model to default to from a local server's

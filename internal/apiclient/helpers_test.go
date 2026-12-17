@@ -15,15 +15,8 @@ import (
 
 // providerEnv is every variable the resolution code reads. Tests clear all of
 // them so the developer's own shell cannot change the outcome of a table case.
-var providerEnv = []string{
-	"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
-	"OPENAI_API_KEY", "OPENAI_BASE_URL",
-	"GEMINI_API_KEY", "GOOGLE_API_KEY", "GEMINI_BASE_URL",
-	"XAI_API_KEY", "XAI_BASE_URL",
-	"DEEPSEEK_API_KEY", "MISTRAL_API_KEY", "TOGETHER_API_KEY", "GROQ_API_KEY",
-	"OPENROUTER_API_KEY", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT",
-	"CODEX_HOME", "CODEX_BASE_URL", "OLLAMA_HOST", promptCacheDisableEnv,
-}
+var providerEnv = append(AllProviderEnvVars(),
+	"CODEX_HOME", "OLLAMA_HOST", promptCacheDisableEnv)
 
 func clearProviderEnv(t *testing.T) {
 	t.Helper()
