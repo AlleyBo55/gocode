@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"io"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/slashcmd"
 )
 
 // SlashCommand represents a parsed slash command.
@@ -40,78 +42,69 @@ const (
 	CmdGoal
 )
 
-// ParseSlashCommand checks if input is a slash command.
+// ParseSlashCommand checks if input is a slash command. The command
+// set itself lives in internal/slashcmd, shared with the suggestion
+// list, both help texts, the banner and the TUI dispatcher.
 func ParseSlashCommand(input string) SlashCommand {
-	trimmed := strings.TrimSpace(input)
-	lower := strings.ToLower(trimmed)
-	// Handle commands that may have arguments.
-	if lower == "/skill" || strings.HasPrefix(lower, "/skill ") {
-		return CmdSkill
+	parsed, ok := slashcmd.Parse(input)
+	if !ok {
+		return CmdNone
 	}
-	if lower == "/model" || strings.HasPrefix(lower, "/model ") {
-		return CmdModel
-	}
-	if lower == "/memory" || strings.HasPrefix(lower, "/memory ") {
-		return CmdMemory
-	}
-	if lower == "/tasks" || strings.HasPrefix(lower, "/tasks ") {
-		return CmdTasks
-	}
-	if lower == "/worktree" || strings.HasPrefix(lower, "/worktree ") {
-		return CmdWorktree
-	}
-	if lower == "/voice" {
-		return CmdVoice
-	}
-	if lower == "/vim" {
-		return CmdVim
-	}
-	if lower == "/ultraplan" || strings.HasPrefix(lower, "/ultraplan ") {
-		return CmdUltraPlan
-	}
-	if lower == "/output-style" || strings.HasPrefix(lower, "/output-style ") {
-		return CmdOutputStyle
-	}
-	if lower == "/help" || strings.HasPrefix(lower, "/help ") {
-		return CmdHelp
-	}
-	if lower == "/undo" || strings.HasPrefix(lower, "/undo ") {
-		return CmdUndo
-	}
-	if lower == "/goal" || strings.HasPrefix(lower, "/goal ") {
-		return CmdGoal
-	}
-	switch lower {
-	case "/exit":
+	switch parsed.Command.Name {
+	case "exit":
 		return CmdExit
-	case "/clear":
+	case "clear":
 		return CmdClear
-	case "/cost":
+	case "cost":
 		return CmdCost
-	case "/plan":
+	case "plan":
 		return CmdPlan
-	case "/init-deep":
+	case "init-deep":
 		return CmdInitDeep
-	case "/compact":
+	case "skill":
+		return CmdSkill
+	case "compact":
 		return CmdCompact
-	case "/diff":
+	case "model":
+		return CmdModel
+	case "help":
+		return CmdHelp
+	case "diff":
 		return CmdDiff
-	case "/redo":
-		return CmdRedo
-	case "/status":
+	case "undo":
+		return CmdUndo
+	case "status":
 		return CmdStatus
-	case "/review":
+	case "review":
 		return CmdReview
-	case "/permissions":
+	case "permissions":
 		return CmdPermissions
-	case "/doctor":
+	case "doctor":
 		return CmdDoctor
-	case "/connect":
+	case "redo":
+		return CmdRedo
+	case "connect":
 		return CmdConnect
-	case "/share":
+	case "share":
 		return CmdShare
-	case "/commit":
+	case "commit":
 		return CmdCommit
+	case "memory":
+		return CmdMemory
+	case "tasks":
+		return CmdTasks
+	case "worktree":
+		return CmdWorktree
+	case "voice":
+		return CmdVoice
+	case "ultraplan":
+		return CmdUltraPlan
+	case "vim":
+		return CmdVim
+	case "output-style":
+		return CmdOutputStyle
+	case "goal":
+		return CmdGoal
 	default:
 		return CmdNone
 	}

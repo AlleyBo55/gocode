@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/slashcmd"
 )
 
 // ANSI color codes — Go brand palette
@@ -98,16 +100,10 @@ func PrintBanner(w io.Writer, cfg BannerConfig) {
 	fmt.Fprintf(w, "  %s%s%s\n", gray, strings.Repeat("─", 56), reset)
 	fmt.Fprintln(w)
 
-	// Commands in two columns
-	cmds := []struct{ cmd, desc string }{
-		{"/help", "commands"},
-		{"/cost", "token usage"},
-		{"/compact", "compact history"},
-		{"/diff", "show changes"},
-		{"/skill", "list skills"},
-		{"/status", "session info"},
-		{"/undo", "stash changes"},
-		{"/doctor", "check env"},
+	// Commands in two columns, from the shared catalog.
+	var cmds []struct{ cmd, desc string }
+	for _, c := range slashcmd.BannerCommands() {
+		cmds = append(cmds, struct{ cmd, desc string }{"/" + c.Name, c.BannerHelp})
 	}
 
 	for i := 0; i < len(cmds); i += 2 {
