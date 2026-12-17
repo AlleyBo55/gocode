@@ -1,6 +1,9 @@
 package plugins
 
-import "github.com/AlleyBo55/gocode/internal/agent"
+import (
+	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/toolmatch"
+)
 
 // PluginHookRunner wraps plugin hooks into the agent.HookRunner interface.
 type PluginHookRunner struct {
@@ -21,7 +24,7 @@ func (r *PluginHookRunner) PreToolUse(toolName string, input map[string]interfac
 			if h.Event != "pre_tool" {
 				continue
 			}
-			if !matchGlob(h.Pattern, toolName) {
+			if !toolmatch.Match(h.Pattern, toolName) {
 				continue
 			}
 			switch h.Action {
@@ -50,7 +53,7 @@ func (r *PluginHookRunner) PostToolUse(toolName string, input map[string]interfa
 			if h.Event != "post_tool" {
 				continue
 			}
-			if !matchGlob(h.Pattern, toolName) {
+			if !toolmatch.Match(h.Pattern, toolName) {
 				continue
 			}
 			switch h.Action {

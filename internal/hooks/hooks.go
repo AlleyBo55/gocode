@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/toolmatch"
 )
 
 // HookConfig is the top-level hooks configuration from .gocode/hooks.json.
@@ -72,7 +72,7 @@ func (r *ShellHookRunner) PreToolUse(toolName string, input map[string]interface
 		if !strings.EqualFold(h.Event, "PreToolUse") {
 			continue
 		}
-		if !matchGlob(h.Pattern, toolName) {
+		if !toolmatch.Match(h.Pattern, toolName) {
 			continue
 		}
 
@@ -158,7 +158,7 @@ func (r *ShellHookRunner) PostToolUse(toolName string, input map[string]interfac
 		if !strings.EqualFold(h.Event, "PostToolUse") {
 			continue
 		}
-		if !matchGlob(h.Pattern, toolName) {
+		if !toolmatch.Match(h.Pattern, toolName) {
 			continue
 		}
 
@@ -233,16 +233,4 @@ func (r *ShellHookRunner) executeHook(h HookDef, toolName string, input map[stri
 	}
 
 	return hookOutput, exitCode, nil
-}
-
-// matchGlob checks if a tool name matches a glob pattern.
-func matchGlob(pattern, name string) bool {
-	if pattern == "*" {
-		return true
-	}
-	if strings.Contains(pattern, "*") {
-		matched, _ := filepath.Match(pattern, name)
-		return matched
-	}
-	return pattern == name
 }
