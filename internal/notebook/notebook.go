@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 	"github.com/AlleyBo55/gocode/internal/toolimpl"
 )
 
@@ -26,11 +27,14 @@ type Cell struct {
 
 // ParseNotebook reads and parses a .ipynb file.
 func ParseNotebook(path string) (*Notebook, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
+	var nb Notebook
+	if err := jsonload.LoadRequired(path, &nb); err != nil {
+		if jsonload.StageOf(err) == jsonload.StageParse {
+			return nil, fmt.Errorf("parsing notebook JSON: %w", err)
+		}
 		return nil, fmt.Errorf("reading notebook: %w", err)
 	}
-	return ParseNotebookBytes(data)
+	return &nb, nil
 }
 
 // ParseNotebookBytes parses notebook JSON bytes.

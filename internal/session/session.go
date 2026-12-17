@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -119,17 +120,16 @@ func (s *SessionStore) Load(sessionID string) (StoredSession, error) {
 		return StoredSession{}, err
 	}
 
-	data, err := os.ReadFile(path)
+	var session StoredSession
+	found, err := jsonload.Load(path, &session)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return StoredSession{}, fmt.Errorf("loading session %s: %w", sessionID, ErrSessionNotFound)
+		if jsonload.StageOf(err) == jsonload.StageParse {
+			return StoredSession{}, fmt.Errorf("parsing session %s: %w", sessionID, err)
 		}
 		return StoredSession{}, fmt.Errorf("loading session %s: %w", sessionID, err)
 	}
-
-	var session StoredSession
-	if err := json.Unmarshal(data, &session); err != nil {
-		return StoredSession{}, fmt.Errorf("parsing session %s: %w", sessionID, err)
+	if !found {
+		return StoredSession{}, fmt.Errorf("loading session %s: %w", sessionID, ErrSessionNotFound)
 	}
 
 	return session, nil
@@ -157,13 +157,9 @@ func (s *SessionStore) ListSessions() ([]SessionMeta, error) {
 		}
 
 		sessionID := strings.TrimSuffix(e.Name(), ".json")
-		data, err := os.ReadFile(filepath.Join(s.Dir, e.Name()))
-		if err != nil {
-			continue
-		}
-
 		var stored StoredSession
-		if err := json.Unmarshal(data, &stored); err != nil {
+		found, err := jsonload.Load(filepath.Join(s.Dir, e.Name()), &stored)
+		if err != nil || !found {
 			continue
 		}
 

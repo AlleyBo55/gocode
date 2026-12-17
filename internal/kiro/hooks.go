@@ -1,10 +1,11 @@
 package kiro
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // HookWhen defines when a hook triggers.
@@ -51,13 +52,12 @@ func LoadHooks(dir string) ([]HookDefinition, error) {
 		if ext != ".json" {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
-		if err != nil {
-			return nil, fmt.Errorf("reading hook %s: %w", entry.Name(), err)
-		}
 		var hook HookDefinition
-		if err := json.Unmarshal(data, &hook); err != nil {
-			return nil, fmt.Errorf("parsing hook %s: %w", entry.Name(), err)
+		if err := jsonload.LoadRequired(filepath.Join(dir, entry.Name()), &hook); err != nil {
+			if jsonload.StageOf(err) == jsonload.StageParse {
+				return nil, fmt.Errorf("parsing hook %s: %w", entry.Name(), err)
+			}
+			return nil, fmt.Errorf("reading hook %s: %w", entry.Name(), err)
 		}
 		hooks = append(hooks, hook)
 	}

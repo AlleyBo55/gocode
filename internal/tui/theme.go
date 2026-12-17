@@ -1,9 +1,9 @@
 package tui
 
 import (
-	"encoding/json"
-	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Theme defines customizable TUI colors.
@@ -43,37 +43,35 @@ func DefaultKeybinds() KeybindConfig {
 func LoadTheme(name string) Theme {
 	// Try loading from config file
 	cfgPath := filepath.Join(".gocode", "theme.json")
-	if data, err := os.ReadFile(cfgPath); err == nil {
-		var t Theme
-		if err := json.Unmarshal(data, &t); err == nil {
-			// If only name is set, use built-in
-			if t.Primary == "" {
-				if builtin, ok := BuiltinThemes[t.Name]; ok {
-					return builtin
-				}
+	var t Theme
+	if found, err := jsonload.Load(cfgPath, &t); err == nil && found {
+		// If only name is set, use built-in
+		if t.Primary == "" {
+			if builtin, ok := BuiltinThemes[t.Name]; ok {
+				return builtin
 			}
-			// Fill missing fields from golang default
-			def := BuiltinThemes["golang"]
-			if t.Primary == "" {
-				t.Primary = def.Primary
-			}
-			if t.Secondary == "" {
-				t.Secondary = def.Secondary
-			}
-			if t.Accent == "" {
-				t.Accent = def.Accent
-			}
-			if t.Background == "" {
-				t.Background = def.Background
-			}
-			if t.Text == "" {
-				t.Text = def.Text
-			}
-			if t.Dim == "" {
-				t.Dim = def.Dim
-			}
-			return t
 		}
+		// Fill missing fields from golang default
+		def := BuiltinThemes["golang"]
+		if t.Primary == "" {
+			t.Primary = def.Primary
+		}
+		if t.Secondary == "" {
+			t.Secondary = def.Secondary
+		}
+		if t.Accent == "" {
+			t.Accent = def.Accent
+		}
+		if t.Background == "" {
+			t.Background = def.Background
+		}
+		if t.Text == "" {
+			t.Text = def.Text
+		}
+		if t.Dim == "" {
+			t.Dim = def.Dim
+		}
+		return t
 	}
 	// Use flag or default
 	if name != "" {
@@ -87,9 +85,8 @@ func LoadTheme(name string) Theme {
 // LoadKeybinds loads key bindings from .gocode/keybinds.json or returns defaults.
 func LoadKeybinds() KeybindConfig {
 	kb := DefaultKeybinds()
-	cfgPath := filepath.Join(".gocode", "keybinds.json")
-	if data, err := os.ReadFile(cfgPath); err == nil {
-		json.Unmarshal(data, &kb)
-	}
+	// A missing, empty or corrupt file leaves the defaults (or whatever
+	// fields a partial parse filled) in place.
+	_, _ = jsonload.Load(filepath.Join(".gocode", "keybinds.json"), &kb)
 	return kb
 }

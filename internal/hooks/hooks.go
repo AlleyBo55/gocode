@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // HookConfig is the top-level hooks configuration from .gocode/hooks.json.
@@ -47,13 +48,12 @@ type ShellHookRunner struct {
 
 // NewShellHookRunner loads hooks.json from configPath and wraps an existing HookRunner.
 func NewShellHookRunner(configPath string, inner agent.HookRunner) (*ShellHookRunner, error) {
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return nil, fmt.Errorf("reading hooks config: %w", err)
-	}
 	var config HookConfig
-	if err := json.Unmarshal(data, &config); err != nil {
-		return nil, fmt.Errorf("parsing hooks config: %w", err)
+	if err := jsonload.LoadRequired(configPath, &config); err != nil {
+		if jsonload.StageOf(err) == jsonload.StageParse {
+			return nil, fmt.Errorf("parsing hooks config: %w", err)
+		}
+		return nil, fmt.Errorf("reading hooks config: %w", err)
 	}
 	if inner == nil {
 		inner = agent.NoOpHookRunner{}

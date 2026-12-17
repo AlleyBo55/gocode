@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // Migration represents a single versioned migration step.
@@ -49,15 +51,11 @@ func (r *Runner) stateFile() string {
 
 func (r *Runner) loadState() (completedState, error) {
 	var state completedState
-	data, err := os.ReadFile(r.stateFile())
-	if err != nil {
-		if os.IsNotExist(err) {
-			return state, nil
+	if _, err := jsonload.Load(r.stateFile(), &state); err != nil {
+		if jsonload.StageOf(err) == jsonload.StageParse {
+			return state, fmt.Errorf("parse migrations state: %w", err)
 		}
 		return state, fmt.Errorf("read migrations state: %w", err)
-	}
-	if err := json.Unmarshal(data, &state); err != nil {
-		return state, fmt.Errorf("parse migrations state: %w", err)
 	}
 	return state, nil
 }
@@ -168,16 +166,13 @@ func migrateRenameConfigPaths(baseDir string) error {
 // migrateUpdateModelAliases updates old model alias names in the settings file.
 func migrateUpdateModelAliases(baseDir string) error {
 	settingsPath := filepath.Join(baseDir, "settings.json")
-	data, err := os.ReadFile(settingsPath)
+	var settings map[string]interface{}
+	found, err := jsonload.Load(settingsPath, &settings)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil // nothing to migrate
-		}
 		return err
 	}
-	var settings map[string]interface{}
-	if err := json.Unmarshal(data, &settings); err != nil {
-		return err
+	if !found {
+		return nil // nothing to migrate
 	}
 
 	aliases := map[string]string{

@@ -9,6 +9,8 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/AlleyBo55/gocode/internal/jsonload"
 )
 
 // TrustedToolStore manages a persistent list of trusted tool patterns.
@@ -36,16 +38,11 @@ func NewTrustedToolStore(path string) *TrustedToolStore {
 
 // Load reads trusted patterns from disk.
 func (s *TrustedToolStore) Load() error {
-	data, err := os.ReadFile(s.path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return err
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return json.Unmarshal(data, &s.patterns)
+	// A missing or empty file leaves the current patterns in place.
+	_, err := jsonload.Load(s.path, &s.patterns)
+	return err
 }
 
 // Save writes trusted patterns to disk.
