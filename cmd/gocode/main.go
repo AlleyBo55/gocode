@@ -33,6 +33,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/cron"
 	"github.com/AlleyBo55/gocode/internal/doctor"
 	"github.com/AlleyBo55/gocode/internal/editorcompat"
+	"github.com/AlleyBo55/gocode/internal/envcheck"
 	"github.com/AlleyBo55/gocode/internal/execution"
 	goalpkg "github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/hashline"
@@ -1036,36 +1037,25 @@ tokens) and caches the result in .gocode/capabilities.json, so it costs tokens
 once per model. Pass --refresh to probe again.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fmt.Println("Checking environment...")
-			checks := []struct{ name, cmd string }{
-				{"git", "git --version"},
-				{"go", "go version"},
-				{"tmux", "tmux -V"},
-				{"ast-grep", "ast-grep --version"},
-			}
-			for _, c := range checks {
-				parts := strings.Fields(c.cmd)
-				if out, err := exec.Command(parts[0], parts[1:]...).Output(); err == nil {
-					fmt.Printf("  ✓ %s: %s\n", c.name, strings.TrimSpace(string(out)))
+			for _, tool := range envcheck.Tools() {
+				if tool.Found {
+					fmt.Printf("  ✓ %s: %s\n", tool.Name, tool.Version)
 				} else {
-					fmt.Printf("  ✗ %s: not found\n", c.name)
+					fmt.Printf("  ✗ %s: not found\n", tool.Name)
 				}
 			}
-			for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY",
-				"OPENROUTER_API_KEY", "TOGETHER_API_KEY", "GROQ_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY",
-				"NOVITA_API_KEY", "AZURE_OPENAI_API_KEY"} {
-				if os.Getenv(env) != "" {
-					fmt.Printf("  ✓ %s: set\n", env)
+			for _, cred := range envcheck.Credentials() {
+				if cred.Set {
+					fmt.Printf("  ✓ %s: set\n", cred.Name)
 				} else {
-					fmt.Printf("  - %s: not set\n", env)
+					fmt.Printf("  - %s: not set\n", cred.Name)
 				}
 			}
-			if baseURL := os.Getenv("OPENAI_BASE_URL"); baseURL != "" {
+			if baseURL := envcheck.OpenAIBaseURL(); baseURL != "" {
 				fmt.Printf("  ℹ OPENAI_BASE_URL: %s\n", baseURL)
 			}
-			for _, name := range []string{"GOCODE.md", "CLAUDE.md"} {
-				if _, err := os.Stat(name); err == nil {
-					fmt.Printf("  ✓ %s: found\n", name)
-				}
+			for _, name := range envcheck.FoundProjectConfigs() {
+				fmt.Printf("  ✓ %s: found\n", name)
 			}
 			// Check codex auth
 			home, _ := os.UserHomeDir()
@@ -1608,15 +1598,12 @@ once per model. Pass --refresh to probe again.`,
 			fmt.Printf("Skills dir:     .gocode/skills/\n")
 			fmt.Printf("Plugins dir:    .gocode/plugins/\n")
 			fmt.Printf("Theme:          %s\n", tui.LoadTheme("").Name)
-			for _, name := range []string{"GOCODE.md", "CLAUDE.md"} {
-				if _, err := os.Stat(name); err == nil {
-					fmt.Printf("Project config: %s\n", name)
-					break
-				}
+			if found := envcheck.FoundProjectConfigs(); len(found) > 0 {
+				fmt.Printf("Project config: %s\n", found[0])
 			}
-			for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY"} {
-				if os.Getenv(env) != "" {
-					fmt.Printf("Provider:       %s (set)\n", env)
+			for _, cred := range envcheck.Credentials() {
+				if cred.Set {
+					fmt.Printf("Provider:       %s (set)\n", cred.Name)
 				}
 			}
 			sl := skills.NewSkillLoader("")
