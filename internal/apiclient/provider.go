@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/homedir"
 )
 
 // Provider is the core abstraction for LLM API communication.
@@ -143,8 +144,10 @@ func codexAuthPath() string {
 	if home := readEnvNonEmpty("CODEX_HOME"); home != "" {
 		return filepath.Join(home, "auth.json")
 	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".codex", "auth.json")
+	// "" when no home directory is known: readCodexApiKey treats it as
+	// absent rather than probing a working-directory .codex/auth.json.
+	path, _ := homedir.Join(".codex", "auth.json")
+	return path
 }
 
 // readCodexApiKey returns the API key from a Codex CLI auth.json, or "".

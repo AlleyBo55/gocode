@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/homedir"
 )
 
 // ANSI color codes — Go brand palette
@@ -38,7 +40,7 @@ func PrintBanner(w io.Writer, cfg BannerConfig) {
 	if cwd == "" {
 		cwd, _ = os.Getwd()
 	}
-	if home, err := os.UserHomeDir(); err == nil {
+	if home, ok := homedir.Dir(); ok {
 		if rel, err := filepath.Rel(home, cwd); err == nil && !strings.HasPrefix(rel, "..") {
 			cwd = "~/" + rel
 		}

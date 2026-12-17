@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/homedir"
 )
 
 // Install describes a resolved REA install gocode can launch.
@@ -49,16 +51,15 @@ func findScript() (string, error) {
 		}
 	}
 	cwd, _ := os.Getwd()
-	home, _ := os.UserHomeDir()
 	candidates = append(candidates,
 		filepath.Join(cwd, "rea", "scripts", "rea.mjs"),
 		filepath.Join(cwd, "..", "rea", "scripts", "rea.mjs"),
 	)
-	if home != "" {
-		candidates = append(candidates,
-			filepath.Join(home, "ngoding", "rea", "scripts", "rea.mjs"),
-			filepath.Join(home, "rea", "scripts", "rea.mjs"),
-		)
+	if p, ok := homedir.Join("ngoding", "rea", "scripts", "rea.mjs"); ok {
+		candidates = append(candidates, p)
+	}
+	if p, ok := homedir.Join("rea", "scripts", "rea.mjs"); ok {
+		candidates = append(candidates, p)
 	}
 	for _, c := range candidates {
 		if abs, err := filepath.Abs(c); err == nil {
@@ -76,8 +77,7 @@ func findNode() (string, string, error) {
 	if p := os.Getenv("GOCODE_REA_NODE"); p != "" {
 		candidates = append(candidates, p)
 	}
-	if home, _ := os.UserHomeDir(); home != "" {
-		nvm := filepath.Join(home, ".nvm", "versions", "node")
+	if nvm, ok := homedir.Join(".nvm", "versions", "node"); ok {
 		if entries, err := os.ReadDir(nvm); err == nil {
 			for _, e := range entries {
 				if e.IsDir() {

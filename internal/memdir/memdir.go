@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/homedir"
 )
 
 // Scope defines memory visibility.
@@ -41,10 +43,13 @@ type Store struct {
 
 // NewStore creates a memory directory store with default directories.
 func NewStore() *Store {
-	home, _ := os.UserHomeDir()
+	// userDir is "" when no home directory is known; Load treats it as
+	// absent and Save reports an error instead of silently writing
+	// user-scope memories into the project directory.
+	userDir, _ := homedir.Join(".gocode", "memory")
 	return &Store{
 		projectDir: filepath.Join(".gocode", "memory"),
-		userDir:    filepath.Join(home, ".gocode", "memory"),
+		userDir:    userDir,
 		teamDir:    filepath.Join(".gocode", "team-memory"),
 	}
 }

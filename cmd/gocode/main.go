@@ -36,6 +36,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/execution"
 	goalpkg "github.com/AlleyBo55/gocode/internal/goal"
 	"github.com/AlleyBo55/gocode/internal/hashline"
+	"github.com/AlleyBo55/gocode/internal/homedir"
 	"github.com/AlleyBo55/gocode/internal/hooks"
 	"github.com/AlleyBo55/gocode/internal/initdeep"
 	"github.com/AlleyBo55/gocode/internal/manifest"
@@ -1068,9 +1069,10 @@ once per model. Pass --refresh to probe again.`,
 				}
 			}
 			// Check codex auth
-			home, _ := os.UserHomeDir()
-			if _, err := os.Stat(filepath.Join(home, ".codex", "auth.json")); err == nil {
-				fmt.Printf("  ✓ Codex auth: ~/.codex/auth.json found\n")
+			if codexAuth, ok := homedir.Join(".codex", "auth.json"); ok {
+				if _, err := os.Stat(codexAuth); err == nil {
+					fmt.Printf("  ✓ Codex auth: ~/.codex/auth.json found\n")
+				}
 			}
 			// Check profile
 			if _, err := os.Stat(profiles.DefaultProfilePath()); err == nil {
@@ -1167,16 +1169,17 @@ once per model. Pass --refresh to probe again.`,
 				}
 			}
 			// Check API keys not in shell history
-			home, _ := os.UserHomeDir()
-			for _, histFile := range []string{".bash_history", ".zsh_history"} {
-				histPath := filepath.Join(home, histFile)
-				if data, err := os.ReadFile(histPath); err == nil {
-					content := string(data)
-					for _, key := range []string{"ANTHROPIC_API_KEY=", "OPENAI_API_KEY=", "GEMINI_API_KEY="} {
-						if strings.Contains(content, key) {
-							fmt.Printf("  ⚠ API key found in %s — use env file or secrets manager\n", histFile)
-							issues++
-							break
+			if home, ok := homedir.Dir(); ok {
+				for _, histFile := range []string{".bash_history", ".zsh_history"} {
+					histPath := filepath.Join(home, histFile)
+					if data, err := os.ReadFile(histPath); err == nil {
+						content := string(data)
+						for _, key := range []string{"ANTHROPIC_API_KEY=", "OPENAI_API_KEY=", "GEMINI_API_KEY="} {
+							if strings.Contains(content, key) {
+								fmt.Printf("  ⚠ API key found in %s — use env file or secrets manager\n", histFile)
+								issues++
+								break
+							}
 						}
 					}
 				}
