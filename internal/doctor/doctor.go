@@ -98,10 +98,7 @@ func (p Prober) Run(ctx context.Context) Report {
 	rep := Report{Model: p.Model, ProbedAt: time.Now()}
 	add := func(c Check, u apitypes.Usage) {
 		rep.Checks = append(rep.Checks, c)
-		rep.Usage.InputTokens += u.InputTokens
-		rep.Usage.OutputTokens += u.OutputTokens
-		rep.Usage.CacheCreationInputTokens += u.CacheCreationInputTokens
-		rep.Usage.CacheReadInputTokens += u.CacheReadInputTokens
+		rep.Usage.Add(u)
 	}
 
 	add(p.checkStreaming(ctx))
@@ -170,7 +167,7 @@ func (p Prober) checkStreaming(parent context.Context) (Check, apitypes.Usage) {
 			}
 		case "message_delta":
 			if ev.DeltaUsage != nil {
-				usage = mergeUsage(usage, *ev.DeltaUsage)
+				usage = usage.Merged(*ev.DeltaUsage)
 			}
 		case "message_stop":
 			sawStop = true
@@ -345,21 +342,4 @@ func quoteShort(s string) string {
 		s = s[:limit-1] + "…"
 	}
 	return fmt.Sprintf("%q", s)
-}
-
-// mergeUsage layers message_delta usage over message_start usage; non-zero
-// delta counters are cumulative totals and replace the base.
-func mergeUsage(base, delta apitypes.Usage) apitypes.Usage {
-	pick := func(b, d int) int {
-		if d != 0 {
-			return d
-		}
-		return b
-	}
-	return apitypes.Usage{
-		InputTokens:              pick(base.InputTokens, delta.InputTokens),
-		CacheCreationInputTokens: pick(base.CacheCreationInputTokens, delta.CacheCreationInputTokens),
-		CacheReadInputTokens:     pick(base.CacheReadInputTokens, delta.CacheReadInputTokens),
-		OutputTokens:             pick(base.OutputTokens, delta.OutputTokens),
-	}
 }

@@ -265,7 +265,7 @@ func (r *ConversationRuntime) streamLoop(ctx context.Context) (<-chan apitypes.S
 					}
 				case "message_delta":
 					if ev.DeltaUsage != nil {
-						currentUsage = mergeUsage(currentUsage, *ev.DeltaUsage)
+						currentUsage = currentUsage.Merged(*ev.DeltaUsage)
 					}
 				}
 			}
@@ -628,27 +628,6 @@ func servedModel(reported, requested string) string {
 		return reported
 	}
 	return requested
-}
-
-// mergeUsage layers a message_delta usage over the message_start usage.
-// Every counter the delta reports is a cumulative total for the turn, so a
-// non-zero delta value replaces the base; a zero one means "not reported
-// here" and the base is kept. Anthropic sends input tokens only in
-// message_start and output tokens in both; OpenAI-compatible streams send
-// everything in the final delta.
-func mergeUsage(base, delta apitypes.Usage) apitypes.Usage {
-	pick := func(b, d int) int {
-		if d != 0 {
-			return d
-		}
-		return b
-	}
-	return apitypes.Usage{
-		InputTokens:              pick(base.InputTokens, delta.InputTokens),
-		CacheCreationInputTokens: pick(base.CacheCreationInputTokens, delta.CacheCreationInputTokens),
-		CacheReadInputTokens:     pick(base.CacheReadInputTokens, delta.CacheReadInputTokens),
-		OutputTokens:             pick(base.OutputTokens, delta.OutputTokens),
-	}
 }
 
 // SetPlanMode turns read-only plan mode on or off for this runtime's tool calls.
