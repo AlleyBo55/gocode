@@ -13,16 +13,52 @@ const (
 	Legendary = "legendary"
 )
 
-// Rarities in order, with cumulative weights summing to 100.
-var Rarities = []string{Common, Uncommon, Rare, Epic, Legendary}
+// rarityDef is the single definition of a rarity tier: its name, its
+// percentage chance when rolling, and the stat floor it grants. The
+// table order is the rarity order, commonest first, and the weights
+// sum to 100.
+type rarityDef struct {
+	name   string
+	weight float64
+	floor  int
+}
+
+var rarityDefs = []rarityDef{
+	{Common, 60, 5},
+	{Uncommon, 25, 15},
+	{Rare, 10, 25},
+	{Epic, 4, 35},
+	{Legendary, 1, 50},
+}
+
+// Rarities in order, commonest first.
+var Rarities = rarityNames()
 
 // RarityWeights maps each rarity to its percentage chance.
-var RarityWeights = map[string]float64{
-	Common:    60,
-	Uncommon:  25,
-	Rare:      10,
-	Epic:      4,
-	Legendary: 1,
+var RarityWeights = rarityWeights()
+
+func rarityNames() []string {
+	names := make([]string, len(rarityDefs))
+	for i, def := range rarityDefs {
+		names[i] = def.name
+	}
+	return names
+}
+
+func rarityWeights() map[string]float64 {
+	weights := make(map[string]float64, len(rarityDefs))
+	for _, def := range rarityDefs {
+		weights[def.name] = def.weight
+	}
+	return weights
+}
+
+func rarityFloors() map[string]int {
+	floors := make(map[string]int, len(rarityDefs))
+	for _, def := range rarityDefs {
+		floors[def.name] = def.floor
+	}
+	return floors
 }
 
 // Stats tracks a companion's three attributes.
@@ -41,12 +77,9 @@ type Companion struct {
 	Soul    string // user-given personality blurb
 }
 
-// Species list — at least 10 species with simple ASCII art.
-var Species = []string{
-	"duck", "cat", "ghost", "robot", "owl",
-	"blob", "dragon", "penguin", "snail", "mushroom",
-	"octopus", "cactus",
-}
+// Species list — at least 10 species with simple ASCII art, in the
+// order they are defined (with their sprites) in sprites.go.
+var Species = speciesNames()
 
 // Mulberry32 returns a deterministic PRNG function seeded with the given value.
 // This is a direct port of the Mulberry32 algorithm from Claude Code's
@@ -106,13 +139,7 @@ func pick(rng func() float64, items []string) string {
 // Stat names for rolling.
 var statNames = []string{"debugging", "chaos", "snark"}
 
-var rarityFloor = map[string]int{
-	Common:    5,
-	Uncommon:  15,
-	Rare:      25,
-	Epic:      35,
-	Legendary: 50,
-}
+var rarityFloor = rarityFloors()
 
 // rollStats generates stats with one peak, one dump, rest scattered.
 func rollStats(rng func() float64, rarity string) Stats {

@@ -1,8 +1,15 @@
 package buddy
 
-// sprites maps species to animation frames (each frame is a slice of lines).
-var sprites = map[string][][]string{
-	"duck": {
+// speciesDef is the single definition of a species: its name and its
+// animation frames (each frame is a slice of lines). The table order
+// is the species order companions roll from.
+type speciesDef struct {
+	name   string
+	frames [][]string
+}
+
+var speciesDefs = []speciesDef{
+	{name: "duck", frames: [][]string{
 		{
 			`    __      `,
 			`  <(o )___  `,
@@ -21,8 +28,8 @@ var sprites = map[string][][]string{
 			`   (  .__>  `,
 			`    ` + "`" + `--'    `,
 		},
-	},
-	"cat": {
+	}},
+	{name: "cat", frames: [][]string{
 		{
 			`   /\_/\    `,
 			`  ( o   o)  `,
@@ -35,8 +42,8 @@ var sprites = map[string][][]string{
 			`  (  w  )   `,
 			`  (")_(")~  `,
 		},
-	},
-	"ghost": {
+	}},
+	{name: "ghost", frames: [][]string{
 		{
 			`   .----.   `,
 			`  / o  o \  `,
@@ -49,8 +56,8 @@ var sprites = map[string][][]string{
 			`  |      |  `,
 			"  `~`~~`~`  ",
 		},
-	},
-	"robot": {
+	}},
+	{name: "robot", frames: [][]string{
 		{
 			`   .[||].   `,
 			`  [ o  o ]  `,
@@ -63,8 +70,8 @@ var sprites = map[string][][]string{
 			`  [ -==- ]  `,
 			"  `------'  ",
 		},
-	},
-	"owl": {
+	}},
+	{name: "owl", frames: [][]string{
 		{
 			`   /\  /\   `,
 			`  ((o)(o))  `,
@@ -77,8 +84,8 @@ var sprites = map[string][][]string{
 			`  (  ><  )  `,
 			`   .----.   `,
 		},
-	},
-	"blob": {
+	}},
+	{name: "blob", frames: [][]string{
 		{
 			`   .----.   `,
 			`  ( o  o )  `,
@@ -91,8 +98,8 @@ var sprites = map[string][][]string{
 			` (        ) `,
 			"  `------'  ",
 		},
-	},
-	"dragon": {
+	}},
+	{name: "dragon", frames: [][]string{
 		{
 			`  /^\  /^\  `,
 			` <  o  o  > `,
@@ -105,8 +112,8 @@ var sprites = map[string][][]string{
 			` (        ) `,
 			"  `-vvvv-'  ",
 		},
-	},
-	"penguin": {
+	}},
+	{name: "penguin", frames: [][]string{
 		{
 			`  .---.     `,
 			`  (o>o)     `,
@@ -119,8 +126,8 @@ var sprites = map[string][][]string{
 			` |(   )|    `,
 			"  `---'     ",
 		},
-	},
-	"snail": {
+	}},
+	{name: "snail", frames: [][]string{
 		{
 			` o    .--.  `,
 			`  \  ( @ )  `,
@@ -133,8 +140,8 @@ var sprites = map[string][][]string{
 			`   \_` + "`" + `--'   `,
 			`  ~~~~~~~   `,
 		},
-	},
-	"mushroom": {
+	}},
+	{name: "mushroom", frames: [][]string{
 		{
 			` .-o-OO-o-. `,
 			`(__________)`,
@@ -147,8 +154,8 @@ var sprites = map[string][][]string{
 			`   |o  o|   `,
 			`   |____|   `,
 		},
-	},
-	"octopus": {
+	}},
+	{name: "octopus", frames: [][]string{
 		{
 			`   .----.   `,
 			`  ( o  o )  `,
@@ -161,8 +168,8 @@ var sprites = map[string][][]string{
 			`  (______)  `,
 			`  \/\/\/\/  `,
 		},
-	},
-	"cactus": {
+	}},
+	{name: "cactus", frames: [][]string{
 		{
 			` n  ____  n `,
 			` | |o  o| | `,
@@ -175,7 +182,26 @@ var sprites = map[string][][]string{
 			` |_|    |_| `,
 			`   |    |   `,
 		},
-	},
+	}},
+}
+
+// sprites maps species to animation frames.
+var sprites = speciesSprites()
+
+func speciesNames() []string {
+	names := make([]string, len(speciesDefs))
+	for i, def := range speciesDefs {
+		names[i] = def.name
+	}
+	return names
+}
+
+func speciesSprites() map[string][][]string {
+	byName := make(map[string][][]string, len(speciesDefs))
+	for _, def := range speciesDefs {
+		byName[def.name] = def.frames
+	}
+	return byName
 }
 
 // RenderSprite returns the ASCII art lines for a companion at the given
