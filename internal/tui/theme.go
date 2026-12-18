@@ -17,13 +17,14 @@ type Theme struct {
 	Dim        string `json:"dim"`        // gray/muted text
 }
 
-// KeybindConfig defines customizable key bindings.
+// KeybindConfig defines customizable key bindings. The default binding
+// for each field is defined once in keyDefs (keymap.go).
 type KeybindConfig struct {
-	Send   string `json:"send"`   // default "enter"
-	Mode   string `json:"mode"`   // default "tab"
-	Diff   string `json:"diff"`   // default "ctrl+d"
-	Cancel string `json:"cancel"` // default "escape"
-	Quit   string `json:"quit"`   // default "ctrl+c"
+	Send   string `json:"send"`
+	Mode   string `json:"mode"`
+	Diff   string `json:"diff"`
+	Cancel string `json:"cancel"`
+	Quit   string `json:"quit"`
 }
 
 // BuiltinThemes maps theme names to their definitions.
@@ -34,9 +35,16 @@ var BuiltinThemes = map[string]Theme{
 	"nord":    {Name: "nord", Primary: "110", Secondary: "109", Accent: "131", Background: "236", Text: "255", Dim: "245"},
 }
 
-// DefaultKeybinds returns the default key binding configuration.
+// DefaultKeybinds returns the default key binding configuration, built
+// from the keyDefs table in keymap.go.
 func DefaultKeybinds() KeybindConfig {
-	return KeybindConfig{Send: "enter", Mode: "tab", Diff: "ctrl+d", Cancel: "escape", Quit: "ctrl+c"}
+	var kb KeybindConfig
+	for _, d := range keyDefs {
+		if d.config != nil {
+			*d.config(&kb) = d.name
+		}
+	}
+	return kb
 }
 
 // LoadTheme loads a theme from .gocode/theme.json or returns the named built-in.
