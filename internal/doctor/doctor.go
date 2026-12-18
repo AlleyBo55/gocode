@@ -14,6 +14,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/textutil"
 )
 
@@ -311,7 +312,9 @@ func weatherTool() apitypes.ToolDef {
 	return apitypes.ToolDef{
 		Name:        "get_weather",
 		Description: "Get the current weather for a city.",
-		InputSchema: json.RawMessage(`{"type":"object","properties":{"city":{"type":"string","description":"City name"}},"required":["city"]}`),
+		InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+			"city": models.StringProperty("City name"),
+		}, "city").Raw(),
 	}
 }
 

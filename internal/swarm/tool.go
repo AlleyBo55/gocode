@@ -19,20 +19,10 @@ func (t *SendMessageTool) ToolDef() models.ToolDefinition {
 	return models.ToolDefinition{
 		Name:        "send_agent_message",
 		Description: "Send a message to another agent in the swarm by name.",
-		InputSchema: models.InputSchema{
-			Type: "object",
-			Properties: map[string]models.SchemaProperty{
-				"to": {
-					Type:        "string",
-					Description: "Name of the target agent to send the message to.",
-				},
-				"message": {
-					Type:        "string",
-					Description: "The message content to deliver.",
-				},
-			},
-			Required: []string{"to", "message"},
-		},
+		InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+			"to":      models.StringProperty("Name of the target agent to send the message to."),
+			"message": models.StringProperty("The message content to deliver."),
+		}, "to", "message"),
 	}
 }
 
