@@ -282,80 +282,55 @@ func (s *MCPServer) gocodeToolDefinitions() []models.ToolDefinition {
 		{
 			Name:        "gocode_route",
 			Description: "Route a natural language prompt to the best-matching tools and commands. Uses intelligent token scoring to determine which tools/commands are most relevant. Returns scored matches ranked by relevance.",
-			InputSchema: models.InputSchema{
-				Type: "object",
-				Properties: map[string]models.SchemaProperty{
-					"prompt": {Type: "string", Description: "The natural language prompt to route"},
-					"limit":  {Type: "integer", Description: "Maximum number of matches to return (default: 10)"},
-				},
-				Required: []string{"prompt"},
-			},
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"prompt": models.StringProperty("The natural language prompt to route"),
+				"limit":  models.IntegerProperty("Maximum number of matches to return (default: 10)"),
+			}, "prompt"),
 		},
 		{
 			Name:        "gocode_bootstrap",
 			Description: "Bootstrap a full agent session. Runs workspace setup, builds system init message, routes the prompt, creates a query engine, and returns a comprehensive session report with routed matches, setup report, and history.",
-			InputSchema: models.InputSchema{
-				Type: "object",
-				Properties: map[string]models.SchemaProperty{
-					"prompt": {Type: "string", Description: "The initial session prompt"},
-					"limit":  {Type: "integer", Description: "Max routed matches (default: 10)"},
-				},
-				Required: []string{"prompt"},
-			},
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"prompt": models.StringProperty("The initial session prompt"),
+				"limit":  models.IntegerProperty("Max routed matches (default: 10)"),
+			}, "prompt"),
 		},
 		{
 			Name:        "gocode_workspace_scan",
 			Description: "Deep-scan the workspace and return a structural analysis: top-level Go modules/packages, file counts, directory structure, and build manifest. Gives the AI an instant understanding of the project architecture.",
-			InputSchema: models.InputSchema{
-				Type: "object",
-				Properties: map[string]models.SchemaProperty{
-					"path":  {Type: "string", Description: "Root path to scan (default: 'internal')"},
-					"limit": {Type: "integer", Description: "Max modules to return (default: 50)"},
-				},
-			},
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"path":  models.StringProperty("Root path to scan (default: 'internal')"),
+				"limit": models.IntegerProperty("Max modules to return (default: 50)"),
+			}),
 		},
 		{
 			Name:        "gocode_session_save",
 			Description: "Save the current session state to disk with atomic writes. Returns the session ID that can be used to restore the session later. Persists messages, token usage, and transcript.",
-			InputSchema: models.InputSchema{
-				Type: "object",
-				Properties: map[string]models.SchemaProperty{
-					"session_id": {Type: "string", Description: "Session ID to save (from a previous bootstrap)"},
-				},
-				Required: []string{"session_id"},
-			},
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"session_id": models.StringProperty("Session ID to save (from a previous bootstrap)"),
+			}, "session_id"),
 		},
 		{
 			Name:        "gocode_session_load",
 			Description: "Restore a previously saved session from disk. Returns the session summary including messages, token usage, and turn count. Use this to resume work across conversations.",
-			InputSchema: models.InputSchema{
-				Type: "object",
-				Properties: map[string]models.SchemaProperty{
-					"session_id": {Type: "string", Description: "Session ID to restore"},
-				},
-				Required: []string{"session_id"},
-			},
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"session_id": models.StringProperty("Session ID to restore"),
+			}, "session_id"),
 		},
 		{
 			Name:        "gocode_list_commands",
 			Description: "List all registered commands in gocode's command registry, with optional search. Returns command names, responsibilities, and source hints. Use this to discover what operations gocode supports.",
-			InputSchema: models.InputSchema{
-				Type: "object",
-				Properties: map[string]models.SchemaProperty{
-					"query": {Type: "string", Description: "Search query to filter commands (optional)"},
-					"limit": {Type: "integer", Description: "Maximum commands to return (default: all)"},
-				},
-			},
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"query": models.StringProperty("Search query to filter commands (optional)"),
+				"limit": models.IntegerProperty("Maximum commands to return (default: all)"),
+			}),
 		},
 		{
 			Name:        "gocode_manifest",
 			Description: "Generate the full port manifest showing all discovered Go modules, their file counts, and porting status. Provides a high-level project health dashboard.",
-			InputSchema: models.InputSchema{
-				Type: "object",
-				Properties: map[string]models.SchemaProperty{
-					"path": {Type: "string", Description: "Source root to scan (default: 'internal')"},
-				},
-			},
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"path": models.StringProperty("Source root to scan (default: 'internal')"),
+			}),
 		},
 	}
 }

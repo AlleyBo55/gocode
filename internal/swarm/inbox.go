@@ -1,13 +1,13 @@
 package swarm
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/models"
 )
 
 // MainAgent is the name the interactive session registers under. Sub-agents
@@ -50,12 +50,15 @@ func ToolDefs() []apitypes.ToolDef {
 			Name: ToolSendMessage,
 			Description: "Send a message to another agent in the swarm. Use list_agents to see who is running. " +
 				"The interactive session is \"" + MainAgent + "\". The recipient sees the message at the start of its next turn.",
-			InputSchema: json.RawMessage(`{"type":"object","properties":{"to":{"type":"string","description":"Name of the target agent"},"message":{"type":"string","description":"The message"}},"required":["to","message"]}`),
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+				"to":      models.StringProperty("Name of the target agent"),
+				"message": models.StringProperty("The message"),
+			}, "to", "message").Raw(),
 		},
 		{
 			Name:        ToolListAgents,
 			Description: "List the agents currently in the swarm with their status and category.",
-			InputSchema: json.RawMessage(`{"type":"object","properties":{}}`),
+			InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{}).Raw(),
 		},
 	}
 }
