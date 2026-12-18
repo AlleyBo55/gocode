@@ -246,41 +246,59 @@ func DetectProviderKind(model string) ProviderKind {
 	return ProviderAnthropic
 }
 
+// modelLimits is one model family's output-token ceiling and context
+// window, matched by substring against the lowercased canonical model id.
+type modelLimits struct {
+	match         []string
+	maxTokens     int
+	contextWindow int
+}
+
+// modelLimitRules is the single table behind MaxTokensForModel and
+// ContextWindowForModel. The two limits used to be parallel switches over
+// the same family substrings, and they had already drifted: codex had a
+// max-tokens case but no context-window case (it fell through to the
+// default), and the gemini families were two cases in one switch and one
+// combined case in the other. One row per family keeps the pair together.
+// Rows are checked in order, first match wins, so a more specific family
+// must precede any family whose substring it also contains. The codex
+// context window is the old default, written out so the row is complete.
+var modelLimitRules = []modelLimits{
+	{match: []string{"gpt-5.4"}, maxTokens: 128000, contextWindow: 1000000},
+	{match: []string{"gpt-4o"}, maxTokens: 16384, contextWindow: 128000},
+	{match: []string{"opus"}, maxTokens: 32000, contextWindow: 200000},
+	{match: []string{"sonnet"}, maxTokens: 64000, contextWindow: 200000},
+	{match: []string{"haiku"}, maxTokens: 8192, contextWindow: 200000},
+	{match: []string{"gemini-3", "gemini-2"}, maxTokens: 65536, contextWindow: 1000000},
+	{match: []string{"grok"}, maxTokens: 131072, contextWindow: 131072},
+	{match: []string{"o3", "o4"}, maxTokens: 100000, contextWindow: 200000},
+	{match: []string{"codex"}, maxTokens: 16384, contextWindow: 128000},
+	{match: []string{"deepseek"}, maxTokens: 65536, contextWindow: 128000},
+	{match: []string{"mistral-large"}, maxTokens: 131072, contextWindow: 128000},
+	{match: []string{"llama"}, maxTokens: 131072, contextWindow: 128000},
+	{match: []string{"qwen"}, maxTokens: 131072, contextWindow: 128000},
+}
+
+// defaultModelLimits applies to a model no rule matches.
+var defaultModelLimits = modelLimits{maxTokens: 16384, contextWindow: 128000}
+
+// limitsForModel resolves aliases first, then returns the first matching
+// family's limits, or the defaults when no family matches.
+func limitsForModel(model string) modelLimits {
+	canonical := strings.ToLower(ResolveModelAlias(model))
+	for _, rule := range modelLimitRules {
+		for _, substr := range rule.match {
+			if strings.Contains(canonical, substr) {
+				return rule
+			}
+		}
+	}
+	return defaultModelLimits
+}
+
 // MaxTokensForModel returns the max output tokens for a model.
 func MaxTokensForModel(model string) int {
-	canonical := strings.ToLower(ResolveModelAlias(model))
-	switch {
-	case strings.Contains(canonical, "gpt-5.4"):
-		return 128000
-	case strings.Contains(canonical, "gpt-4o"):
-		return 16384
-	case strings.Contains(canonical, "opus"):
-		return 32000
-	case strings.Contains(canonical, "sonnet"):
-		return 64000
-	case strings.Contains(canonical, "haiku"):
-		return 8192
-	case strings.Contains(canonical, "gemini-3"):
-		return 65536
-	case strings.Contains(canonical, "gemini-2"):
-		return 65536
-	case strings.Contains(canonical, "grok"):
-		return 131072
-	case strings.Contains(canonical, "o3"), strings.Contains(canonical, "o4"):
-		return 100000
-	case strings.Contains(canonical, "codex"):
-		return 16384
-	case strings.Contains(canonical, "deepseek"):
-		return 65536
-	case strings.Contains(canonical, "mistral-large"):
-		return 131072
-	case strings.Contains(canonical, "llama"):
-		return 131072
-	case strings.Contains(canonical, "qwen"):
-		return 131072
-	default:
-		return 16384
-	}
+	return limitsForModel(model).maxTokens
 }
 
 // ProviderMaxTokensCap returns an upper bound on max_tokens enforced by the
@@ -310,33 +328,5 @@ func MaxTokensForProvider(kind ProviderKind, model string) int {
 
 // ContextWindowForModel returns the context window size (input tokens) for a model.
 func ContextWindowForModel(model string) int {
-	canonical := strings.ToLower(ResolveModelAlias(model))
-	switch {
-	case strings.Contains(canonical, "gpt-5.4"):
-		return 1000000
-	case strings.Contains(canonical, "gpt-4o"):
-		return 128000
-	case strings.Contains(canonical, "opus"):
-		return 200000
-	case strings.Contains(canonical, "sonnet"):
-		return 200000
-	case strings.Contains(canonical, "haiku"):
-		return 200000
-	case strings.Contains(canonical, "gemini-3"), strings.Contains(canonical, "gemini-2"):
-		return 1000000
-	case strings.Contains(canonical, "grok"):
-		return 131072
-	case strings.Contains(canonical, "o3"), strings.Contains(canonical, "o4"):
-		return 200000
-	case strings.Contains(canonical, "deepseek"):
-		return 128000
-	case strings.Contains(canonical, "mistral-large"):
-		return 128000
-	case strings.Contains(canonical, "llama"):
-		return 128000
-	case strings.Contains(canonical, "qwen"):
-		return 128000
-	default:
-		return 128000
-	}
+	return limitsForModel(model).contextWindow
 }
