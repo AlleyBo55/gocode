@@ -651,16 +651,12 @@ so. With nothing set up at all, it prints three ways to get started.`,
 		Use:   "chat",
 		Short: "Start interactive agent chat",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			model, _ := cmd.Flags().GetString("model")
+			agentOpts := readAgentFlags(cmd)
+			model, maxTurns, maxTokens := agentOpts.Model, agentOpts.MaxTurns, agentOpts.MaxTokens
+			apiKey, hashlineEnabled, skillName := agentOpts.APIKey, agentOpts.Hashline, agentOpts.Skill
+			printPrompt, verbose := agentOpts.Print, agentOpts.Verbose
 			goal, _ := cmd.Flags().GetString("goal")
-			maxTurns, _ := cmd.Flags().GetInt("max-turns")
-			maxTokens, _ := cmd.Flags().GetInt("max-tokens")
-			apiKey, _ := cmd.Flags().GetString("api-key")
-			hashlineEnabled, _ := cmd.Flags().GetBool("hashline")
-			skillName, _ := cmd.Flags().GetString("skill")
 			skipPerms, _ := cmd.Flags().GetBool("dangerously-skip-permissions")
-			printPrompt, _ := cmd.Flags().GetBool("print")
-			verbose, _ := cmd.Flags().GetBool("verbose")
 			noProjectConfig, _ := cmd.Flags().GetBool("no-project-config")
 			allowedTools, _ := cmd.Flags().GetStringSlice("allowedTools")
 			disallowedTools, _ := cmd.Flags().GetStringSlice("disallowedTools")
@@ -871,7 +867,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 				}
 			}
 
-			maxCost, _ := cmd.Flags().GetFloat64("max-cost")
+			maxCost := agentOpts.MaxCost
 			warnIfUnbudgetable(resolvedModel, maxCost)
 			warnFromCapabilityProbe(resolvedModel)
 
@@ -940,17 +936,9 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			return r.Run(context.Background())
 		},
 	}
-	chatCmd.Flags().String("model", "sonnet", "Model name or alias")
+	addAgentFlags(chatCmd, "Stop when the session's estimated cost reaches this many USD (0 = unlimited)")
 	chatCmd.Flags().String("goal", "", "Goal-based model selection: coding, latency, balanced")
-	chatCmd.Flags().Int("max-turns", 30, "Maximum agent loop iterations")
-	chatCmd.Flags().Int("max-tokens", 8192, "Maximum output tokens per request")
-	chatCmd.Flags().Float64("max-cost", 0, "Stop when the session's estimated cost reaches this many USD (0 = unlimited)")
-	chatCmd.Flags().String("api-key", "", "API key (overrides env vars)")
-	chatCmd.Flags().Bool("hashline", false, "Enable hashline mode for hash-anchored file I/O")
-	chatCmd.Flags().String("skill", "", "Activate a skill by name (prepends skill system prompt)")
 	chatCmd.Flags().Bool("dangerously-skip-permissions", false, "Skip all permission prompts (full access)")
-	chatCmd.Flags().Bool("print", false, "Print system prompt and exit")
-	chatCmd.Flags().Bool("verbose", false, "Log API request/response sizes")
 	chatCmd.Flags().Bool("no-project-config", false, "Skip loading GOCODE.md/CLAUDE.md")
 	chatCmd.Flags().StringSlice("allowedTools", nil, "Whitelist specific tools")
 	chatCmd.Flags().StringSlice("disallowedTools", nil, "Blacklist specific tools")
@@ -1195,15 +1183,11 @@ once per model. Pass --refresh to probe again.`,
 		Short: "Run a single prompt through the agent",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			model, _ := cmd.Flags().GetString("model")
-			maxTurns, _ := cmd.Flags().GetInt("max-turns")
-			maxTokens, _ := cmd.Flags().GetInt("max-tokens")
-			apiKey, _ := cmd.Flags().GetString("api-key")
+			agentOpts := readAgentFlags(cmd)
+			model, maxTurns, maxTokens := agentOpts.Model, agentOpts.MaxTurns, agentOpts.MaxTokens
+			apiKey, hashlineEnabled, skillName := agentOpts.APIKey, agentOpts.Hashline, agentOpts.Skill
+			printPrompt, verbose := agentOpts.Print, agentOpts.Verbose
 			noStream, _ := cmd.Flags().GetBool("no-stream")
-			hashlineEnabled, _ := cmd.Flags().GetBool("hashline")
-			skillName, _ := cmd.Flags().GetString("skill")
-			printPrompt, _ := cmd.Flags().GetBool("print")
-			verbose, _ := cmd.Flags().GetBool("verbose")
 			outputFormat, _ := cmd.Flags().GetString("output-format")
 			outputSchema, _ := cmd.Flags().GetString("output-schema")
 
@@ -1270,7 +1254,7 @@ once per model. Pass --refresh to probe again.`,
 				log.Printf("[verbose] model=%s maxTurns=%d maxTokens=%d", resolvedModel, maxTurns, maxTokens)
 			}
 
-			maxCost, _ := cmd.Flags().GetFloat64("max-cost")
+			maxCost := agentOpts.MaxCost
 			warnIfUnbudgetable(resolvedModel, maxCost)
 			warnFromCapabilityProbe(resolvedModel)
 
@@ -1332,16 +1316,8 @@ once per model. Pass --refresh to probe again.`,
 			return repl.RunOneShot(context.Background(), rt, args[0], !noStream, os.Stdout)
 		},
 	}
-	promptCmd.Flags().String("model", "sonnet", "Model name or alias")
-	promptCmd.Flags().Int("max-turns", 30, "Maximum agent loop iterations")
-	promptCmd.Flags().Int("max-tokens", 8192, "Maximum output tokens per request")
-	promptCmd.Flags().Float64("max-cost", 0, "Stop when the run's estimated cost reaches this many USD (0 = unlimited)")
-	promptCmd.Flags().String("api-key", "", "API key (overrides env vars)")
+	addAgentFlags(promptCmd, "Stop when the run's estimated cost reaches this many USD (0 = unlimited)")
 	promptCmd.Flags().Bool("no-stream", false, "Disable streaming output")
-	promptCmd.Flags().Bool("hashline", false, "Enable hashline mode for hash-anchored file I/O")
-	promptCmd.Flags().String("skill", "", "Activate a skill by name (prepends skill system prompt)")
-	promptCmd.Flags().Bool("print", false, "Print system prompt and exit")
-	promptCmd.Flags().Bool("verbose", false, "Log API request/response sizes")
 	promptCmd.Flags().String("output-format", "", "Output format: 'json' for structured JSON output")
 	promptCmd.Flags().String("output-schema", "", "Path to JSON Schema for validating structured output")
 	rootCmd.AddCommand(promptCmd)
