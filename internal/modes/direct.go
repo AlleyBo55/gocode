@@ -16,10 +16,10 @@ func (r DirectModeReport) AsText() string {
 
 // DirectConnect establishes a direct local connection.
 func DirectConnect(target string) (DirectModeReport, error) {
-	return DirectModeReport{Mode: "direct-connect", Target: target, Active: true}, nil
+	return modeDefs[modeDirect].directReport(target), nil
 }
 
 // DeepLink generates a deep link connection.
 func DeepLink(target string) (DirectModeReport, error) {
-	return DirectModeReport{Mode: "deep-link", Target: target, Active: true}, nil
+	return modeDefs[modeDeepLink].directReport(target), nil
 }

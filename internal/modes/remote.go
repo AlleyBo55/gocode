@@ -16,24 +16,15 @@ func (r RuntimeModeReport) AsText() string {
 
 // RemoteMode prepares a remote control runtime connection.
 func RemoteMode(target string) (RuntimeModeReport, error) {
-	return RuntimeModeReport{
-		Mode: "remote", Connected: true,
-		Detail: fmt.Sprintf("Remote control placeholder prepared for %s", target),
-	}, nil
+	return modeDefs[modeRemote].runtimeReport(target), nil
 }
 
 // SSHMode prepares an SSH proxy connection.
 func SSHMode(target string) (RuntimeModeReport, error) {
-	return RuntimeModeReport{
-		Mode: "ssh", Connected: true,
-		Detail: fmt.Sprintf("SSH proxy placeholder prepared for %s", target),
-	}, nil
+	return modeDefs[modeSSH].runtimeReport(target), nil
 }
 
 // TeleportMode prepares a teleport resume/create connection.
 func TeleportMode(target string) (RuntimeModeReport, error) {
-	return RuntimeModeReport{
-		Mode: "teleport", Connected: true,
-		Detail: fmt.Sprintf("Teleport resume/create placeholder prepared for %s", target),
-	}, nil
+	return modeDefs[modeTeleport].runtimeReport(target), nil
 }
