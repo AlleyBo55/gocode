@@ -63,8 +63,7 @@ type toolJSON struct {
 
 // ToolRegistry implements ToolLookup by loading tools from JSON.
 type ToolRegistry struct {
-	tools       []models.PortingModule
-	index       map[string]*models.PortingModule
+	index       models.ModuleIndex
 	definitions []models.ToolDefinition
 }
 
@@ -76,7 +75,6 @@ func NewToolRegistry(jsonData []byte) (*ToolRegistry, error) {
 	}
 
 	toolMods := make([]models.PortingModule, len(raw))
-	idx := make(map[string]*models.PortingModule, len(raw))
 	defs := make([]models.ToolDefinition, len(raw))
 
 	for i, r := range raw {
@@ -87,7 +85,6 @@ func NewToolRegistry(jsonData []byte) (*ToolRegistry, error) {
 			SourceHint:     r.SourceHint,
 			Status:         "mirrored",
 		}
-		idx[strings.ToLower(toolMods[i].Name)] = &toolMods[i]
 
 		// Build MCP-compliant ToolDefinition
 		props := make(map[string]models.SchemaProperty, len(r.InputSchema.Properties))
@@ -113,8 +110,7 @@ func NewToolRegistry(jsonData []byte) (*ToolRegistry, error) {
 	}
 
 	return &ToolRegistry{
-		tools:       toolMods,
-		index:       idx,
+		index:       models.NewModuleIndex(toolMods),
 		definitions: defs,
 	}, nil
 }
@@ -128,45 +124,19 @@ func (tr *ToolRegistry) GetToolDefinitions() []models.ToolDefinition {
 
 // GetTool returns the tool matching name (case-insensitive), or ErrToolNotFound.
 func (tr *ToolRegistry) GetTool(name string) (*models.PortingModule, error) {
-	tool, ok := tr.index[strings.ToLower(name)]
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrToolNotFound, name)
-	}
-	return tool, nil
+	return tr.index.Get(name, ErrToolNotFound)
 }
 
 // FindTools returns tools whose name or source_hint contain query (case-insensitive),
 // limited to at most limit results. If limit <= 0, all matches are returned.
 func (tr *ToolRegistry) FindTools(query string, limit int) []models.PortingModule {
-	if query == "" {
-		if limit > 0 && limit < len(tr.tools) {
-			result := make([]models.PortingModule, limit)
-			copy(result, tr.tools[:limit])
-			return result
-		}
-		result := make([]models.PortingModule, len(tr.tools))
-		copy(result, tr.tools)
-		return result
-	}
-
-	q := strings.ToLower(query)
-	var results []models.PortingModule
-	for _, tool := range tr.tools {
-		if limit > 0 && len(results) >= limit {
-			break
-		}
-		if strings.Contains(strings.ToLower(tool.Name), q) ||
-			strings.Contains(strings.ToLower(tool.SourceHint), q) {
-			results = append(results, tool)
-		}
-	}
-	return results
+	return tr.index.Find(query, limit)
 }
 
 // GetTools returns tools filtered by mode flags and permission checker.
 func (tr *ToolRegistry) GetTools(simpleMode, includeMCP bool, pc permissions.PermissionChecker) []models.PortingModule {
 	var results []models.PortingModule
-	for _, tool := range tr.tools {
+	for _, tool := range tr.index.Modules() {
 		nameLower := strings.ToLower(tool.Name)
 		hintLower := strings.ToLower(tool.SourceHint)
 
@@ -194,7 +164,7 @@ func (tr *ToolRegistry) GetTools(simpleMode, includeMCP bool, pc permissions.Per
 // FilterByPermissions returns tools not blocked by the given PermissionChecker.
 func (tr *ToolRegistry) FilterByPermissions(pc permissions.PermissionChecker) []models.PortingModule {
 	var results []models.PortingModule
-	for _, tool := range tr.tools {
+	for _, tool := range tr.index.Modules() {
 		if !pc.IsBlocked(tool.Name) {
 			results = append(results, tool)
 		}
@@ -225,17 +195,5 @@ func (tr *ToolRegistry) ExecuteTool(name, payload string) ToolExecution {
 
 // RenderIndex returns a Markdown-formatted tool index.
 func (tr *ToolRegistry) RenderIndex(limit int, query string) string {
-	tools := tr.FindTools(query, limit)
-
-	var sb strings.Builder
-	sb.WriteString("# Tool Index\n\n")
-	if len(tools) == 0 {
-		sb.WriteString("No tools found.\n")
-		return sb.String()
-	}
-
-	for _, tool := range tools {
-		sb.WriteString(fmt.Sprintf("- **%s** — %s (source: %s)\n", tool.Name, tool.Responsibility, tool.SourceHint))
-	}
-	return sb.String()
+	return tr.index.RenderIndex("# Tool Index\n\n", "No tools found.\n", limit, query)
 }
