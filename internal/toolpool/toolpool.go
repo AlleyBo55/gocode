@@ -1,11 +1,9 @@
 package toolpool
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/permissions"
+	"github.com/AlleyBo55/gocode/internal/report"
 	"github.com/AlleyBo55/gocode/internal/tools"
 )
 
@@ -20,15 +18,15 @@ type ToolPool struct {
 // Render returns a Markdown-formatted summary of the tool pool,
 // showing mode flags, tool count, and up to the first 15 tools.
 func (tp *ToolPool) Render() string {
-	var sb strings.Builder
-	sb.WriteString("# Tool Pool\n\n")
-	sb.WriteString(fmt.Sprintf("- Simple Mode: %v\n", tp.SimpleMode))
-	sb.WriteString(fmt.Sprintf("- Include MCP: %v\n", tp.IncludeMCP))
-	sb.WriteString(fmt.Sprintf("- Tool Count: %d\n\n", len(tp.Tools)))
+	b := report.New().
+		Title("Tool Pool").
+		Bulletf("Simple Mode: %v", tp.SimpleMode).
+		Bulletf("Include MCP: %v", tp.IncludeMCP).
+		Bulletf("Tool Count: %d", len(tp.Tools)).
+		Blank()
 
 	if len(tp.Tools) == 0 {
-		sb.WriteString("No tools in pool.\n")
-		return sb.String()
+		return b.Linef("No tools in pool.").String()
 	}
 
 	limit := len(tp.Tools)
@@ -37,14 +35,14 @@ func (tp *ToolPool) Render() string {
 	}
 
 	for _, t := range tp.Tools[:limit] {
-		sb.WriteString(fmt.Sprintf("- **%s** — %s (source: %s)\n", t.Name, t.Responsibility, t.SourceHint))
+		b.Bulletf("**%s** — %s (source: %s)", t.Name, t.Responsibility, t.SourceHint)
 	}
 
 	if len(tp.Tools) > 15 {
-		sb.WriteString(fmt.Sprintf("\n... and %d more tools\n", len(tp.Tools)-15))
+		b.Blank().Linef("... and %d more tools", len(tp.Tools)-15)
 	}
 
-	return sb.String()
+	return b.String()
 }
 
 // AssembleToolPool builds a ToolPool by retrieving tools from the registry

@@ -2,10 +2,10 @@ package memory
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/report"
 )
 
 // Memory is a single key-value pair.
@@ -91,9 +91,9 @@ func (s *Store) Render() string {
 	if len(s.memories) == 0 {
 		return ""
 	}
-	var sb strings.Builder
+	b := report.New()
 	for _, m := range s.memories {
-		sb.WriteString(fmt.Sprintf("- %s: %s\n", m.Key, m.Value))
+		b.Bulletf("%s: %s", m.Key, m.Value)
 	}
-	return sb.String()
+	return b.String()
 }

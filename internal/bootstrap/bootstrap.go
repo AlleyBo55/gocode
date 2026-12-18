@@ -1,6 +1,6 @@
 package bootstrap
 
-import "fmt"
+import "github.com/AlleyBo55/gocode/internal/report"
 
 // BootstrapGraph defines the bootstrap stage dependency graph.
 type BootstrapGraph struct {
@@ -24,9 +24,9 @@ func BuildBootstrapGraph() *BootstrapGraph {
 
 // Render returns a Markdown-formatted representation of the bootstrap graph.
 func (bg *BootstrapGraph) Render() string {
-	out := "# Bootstrap Graph\n\n"
+	b := report.New().Title("Bootstrap Graph")
 	for _, stage := range bg.Stages {
-		out += fmt.Sprintf("- %s\n", stage)
+		b.Bulletf("%s", stage)
 	}
-	return out
+	return b.String()
 }

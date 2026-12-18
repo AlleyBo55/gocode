@@ -1,10 +1,11 @@
 package portcontext
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/report"
 )
 
 // PortContext holds workspace scanning results for a porting project.
@@ -56,18 +57,19 @@ func BuildPortContext(root string) (*PortContext, error) {
 
 // Render returns a Markdown-formatted string describing the workspace context.
 func (c *PortContext) Render() string {
-	var b strings.Builder
-	b.WriteString("## Workspace Context\n\n")
-	b.WriteString(fmt.Sprintf("- **Source Root**: `%s`\n", c.SourceRoot))
-	b.WriteString(fmt.Sprintf("- **Tests Root**: `%s`\n", c.TestsRoot))
-	b.WriteString(fmt.Sprintf("- **Assets Root**: `%s`\n", c.AssetsRoot))
-	b.WriteString(fmt.Sprintf("- **Archive Root**: `%s`\n", c.ArchiveRoot))
-	b.WriteString("\n### File Counts\n\n")
-	b.WriteString(fmt.Sprintf("- Go files: %d\n", c.GoFileCount))
-	b.WriteString(fmt.Sprintf("- Test files: %d\n", c.TestFileCount))
-	b.WriteString(fmt.Sprintf("- Asset files: %d\n", c.AssetFileCount))
-	b.WriteString(fmt.Sprintf("- Archive available: %t\n", c.ArchiveAvailable))
-	return b.String()
+	return report.New().
+		Heading(2, "Workspace Context").
+		Bulletf("**Source Root**: `%s`", c.SourceRoot).
+		Bulletf("**Tests Root**: `%s`", c.TestsRoot).
+		Bulletf("**Assets Root**: `%s`", c.AssetsRoot).
+		Bulletf("**Archive Root**: `%s`", c.ArchiveRoot).
+		Blank().
+		Heading(3, "File Counts").
+		Bulletf("Go files: %d", c.GoFileCount).
+		Bulletf("Test files: %d", c.TestFileCount).
+		Bulletf("Asset files: %d", c.AssetFileCount).
+		Bulletf("Archive available: %t", c.ArchiveAvailable).
+		String()
 }
 
 // resolveSourceRoot returns root/src if it exists, otherwise root/internal.

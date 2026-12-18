@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/report"
 )
 
 // Task is a single task item.
@@ -89,13 +90,13 @@ func (s *Store) Render() string {
 	if len(s.tasks) == 0 {
 		return "No tasks."
 	}
-	var sb strings.Builder
+	b := report.New()
 	for _, t := range s.tasks {
 		mark := "[ ]"
 		if t.Done {
 			mark = "[x]"
 		}
-		sb.WriteString(fmt.Sprintf("  %s #%d %s\n", mark, t.ID, t.Text))
+		b.Linef("  %s #%d %s", mark, t.ID, t.Text)
 	}
-	return sb.String()
+	return b.String()
 }

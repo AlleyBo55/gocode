@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/report"
 )
 
 // PortManifest holds the result of scanning a source directory.
@@ -81,12 +82,13 @@ func BuildPortManifest(srcDir string) (*PortManifest, error) {
 
 // Render returns a Markdown-formatted representation of the manifest.
 func (m *PortManifest) Render() string {
-	var b strings.Builder
-	b.WriteString(fmt.Sprintf("Port root: `%s`\n", m.SrcRoot))
-	b.WriteString(fmt.Sprintf("Total Go files: **%d**\n\n", m.TotalGoFiles))
-	b.WriteString("Top-level Go modules:\n")
+	b := report.New().
+		Linef("Port root: `%s`", m.SrcRoot).
+		Linef("Total Go files: **%d**", m.TotalGoFiles).
+		Blank().
+		Linef("Top-level Go modules:")
 	for _, mod := range m.TopLevelModules {
-		b.WriteString(fmt.Sprintf("- `%s` (%d files) — %s\n", mod.Name, mod.FileCount, mod.Notes))
+		b.Bulletf("`%s` (%d files) — %s", mod.Name, mod.FileCount, mod.Notes)
 	}
 	return b.String()
 }
