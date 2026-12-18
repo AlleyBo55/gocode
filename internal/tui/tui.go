@@ -216,17 +216,11 @@ func (m Model) sendMessage(text string) bubbletea.Cmd {
 		var err error
 
 		// Check for image paths in input
-		imagePath := extractTUIImagePath(text)
-		if imagePath != "" {
-			textPart := strings.Replace(text, imagePath, "", 1)
-			textPart = strings.TrimSpace(textPart)
-			if textPart == "" {
-				textPart = "What's in this image?"
-			}
-			imgMsg, imgErr := apitypes.UserImageAndText(textPart, imagePath)
-			if imgErr != nil {
-				return streamErrorMsg{err: imgErr}
-			}
+		imgMsg, hasImage, imgErr := apitypes.UserImagePrompt(text)
+		if imgErr != nil {
+			return streamErrorMsg{err: imgErr}
+		}
+		if hasImage {
 			eventCh, err = rt.StreamWithMessage(ctx, imgMsg)
 		} else {
 			eventCh, err = rt.StreamUserMessage(ctx, text)
@@ -256,23 +250,6 @@ func (m Model) sendMessage(text string) bubbletea.Cmd {
 			toolEvents: toolEvents,
 		}
 	}
-}
-
-// extractTUIImagePath finds the first word in input that looks like an image file path.
-func extractTUIImagePath(input string) string {
-	imageExts := []string{".png", ".jpg", ".jpeg", ".gif", ".webp"}
-	words := strings.Fields(input)
-	for _, word := range words {
-		lower := strings.ToLower(word)
-		for _, ext := range imageExts {
-			if strings.HasSuffix(lower, ext) {
-				if _, err := os.Stat(word); err == nil {
-					return word
-				}
-			}
-		}
-	}
-	return ""
 }
 
 // streamResultMsg carries the complete streamed response.

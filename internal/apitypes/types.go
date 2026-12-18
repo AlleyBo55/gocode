@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 )
 
 // --- Request Types ---
@@ -62,17 +60,7 @@ func UserImageAndText(text string, imagePath string) (InputMessage, error) {
 		return InputMessage{}, fmt.Errorf("reading image: %w", err)
 	}
 
-	// Detect media type from extension
-	ext := strings.ToLower(filepath.Ext(imagePath))
-	mediaType := "image/png"
-	switch ext {
-	case ".jpg", ".jpeg":
-		mediaType = "image/jpeg"
-	case ".gif":
-		mediaType = "image/gif"
-	case ".webp":
-		mediaType = "image/webp"
-	}
+	mediaType := ImageMediaType(imagePath)
 
 	encoded := base64.StdEncoding.EncodeToString(data)
 
