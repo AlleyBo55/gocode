@@ -2,8 +2,9 @@ package apiserver
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
+
+	"github.com/AlleyBo55/gocode/internal/httputil"
 )
 
 // Config holds the API server configuration.
@@ -44,11 +45,11 @@ func NewHandler(cfg Config, chatFn func(msg string) (string, error), statusFn fu
 		return func(w http.ResponseWriter, r *http.Request) {
 			auth := r.Header.Get("Authorization")
 			if auth == "" || len(auth) < 8 || auth[:7] != "Bearer " {
-				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
 			if !validate(auth[7:]) {
-				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
 			next(w, r)
@@ -56,42 +57,38 @@ func NewHandler(cfg Config, chatFn func(msg string) (string, error), statusFn fu
 	}
 
 	mux.HandleFunc("/v1/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "ok", "version": cfg.Version})
+		httputil.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": cfg.Version})
 	})
 
 	mux.HandleFunc("/v1/chat", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
-			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
+			httputil.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
 			return
 		}
 		var req ChatRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, fmt.Sprintf(`{"error":"invalid json: %v"}`, err), http.StatusBadRequest)
+			httputil.WriteError(w, http.StatusBadRequest, "invalid json: "+err.Error())
 			return
 		}
 		if req.Message == "" {
-			http.Error(w, `{"error":"message is required"}`, http.StatusBadRequest)
+			httputil.WriteError(w, http.StatusBadRequest, "message is required")
 			return
 		}
 		resp, err := chatFn(req.Message)
-		w.Header().Set("Content-Type", "application/json")
 		if err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
-			json.NewEncoder(w).Encode(ChatResponse{Error: err.Error()})
+			httputil.WriteJSON(w, http.StatusInternalServerError, ChatResponse{Error: err.Error()})
 			return
 		}
-		json.NewEncoder(w).Encode(ChatResponse{Response: resp})
+		httputil.WriteJSON(w, http.StatusOK, ChatResponse{Response: resp})
 	}))
 
 	mux.HandleFunc("/v1/status", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
-			http.Error(w, `{"error":"method not allowed"}`, http.StatusMethodNotAllowed)
+			httputil.WriteError(w, http.StatusMethodNotAllowed, "method not allowed")
 			return
 		}
 		msgs, model := statusFn()
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(StatusResponse{Messages: msgs, Model: model})
+		httputil.WriteJSON(w, http.StatusOK, StatusResponse{Messages: msgs, Model: model})
 	}))
 
 	return mux

@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/httputil"
 )
 
 // DefaultPort is the default WebSocket server port.
@@ -132,8 +134,10 @@ func (b *Bridge) Start(ctx context.Context) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", b.handleWS)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"status":"ok","protocol_version":"%s"}`, ProtocolVersion)
+		httputil.WriteJSON(w, http.StatusOK, struct {
+			Status          string `json:"status"`
+			ProtocolVersion string `json:"protocol_version"`
+		}{Status: "ok", ProtocolVersion: ProtocolVersion})
 	})
 
 	b.server = &http.Server{Handler: mux}
