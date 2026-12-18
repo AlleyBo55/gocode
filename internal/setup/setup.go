@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/AlleyBo55/gocode/internal/deferred"
 )
 
 // PrefetchResult holds the result of a single prefetch operation.
@@ -13,26 +15,6 @@ type PrefetchResult struct {
 	Name    string `json:"name"`
 	Started bool   `json:"started"`
 	Detail  string `json:"detail"`
-}
-
-// DeferredInitResult captures the outcome of each deferred initialization step.
-type DeferredInitResult struct {
-	Trusted    bool `json:"trusted"`
-	PluginInit bool `json:"plugin_init"`
-	SkillInit  bool `json:"skill_init"`
-	MCPPrefetch bool `json:"mcp_prefetch"`
-	SessionHooks bool `json:"session_hooks"`
-}
-
-// AsLines returns a formatted summary of each deferred init step.
-func (d DeferredInitResult) AsLines() []string {
-	return []string{
-		fmt.Sprintf("Trusted: %v", d.Trusted),
-		fmt.Sprintf("PluginInit: %v", d.PluginInit),
-		fmt.Sprintf("SkillInit: %v", d.SkillInit),
-		fmt.Sprintf("MCPPrefetch: %v", d.MCPPrefetch),
-		fmt.Sprintf("SessionHooks: %v", d.SessionHooks),
-	}
 }
 
 // WorkspaceSetup holds detected workspace environment info.
@@ -56,11 +38,11 @@ func (w WorkspaceSetup) StartupSteps() []string {
 
 // SetupReport combines workspace setup, prefetch results, and deferred init state.
 type SetupReport struct {
-	Setup        WorkspaceSetup   `json:"setup"`
-	Prefetches   []PrefetchResult `json:"prefetches"`
-	DeferredInit DeferredInitResult `json:"deferred_init"`
-	Trusted      bool             `json:"trusted"`
-	Cwd          string           `json:"cwd"`
+	Setup        WorkspaceSetup              `json:"setup"`
+	Prefetches   []PrefetchResult            `json:"prefetches"`
+	DeferredInit deferred.DeferredInitResult `json:"deferred_init"`
+	Trusted      bool                        `json:"trusted"`
+	Cwd          string                      `json:"cwd"`
 }
 
 // Render returns a Markdown-formatted representation of the setup report.
@@ -89,7 +71,7 @@ func (r SetupReport) Render() string {
 
 	b.WriteString("\n## Deferred Init\n\n")
 	for _, line := range r.DeferredInit.AsLines() {
-		b.WriteString(fmt.Sprintf("- %s\n", line))
+		b.WriteString(line + "\n")
 	}
 
 	return b.String()
@@ -119,18 +101,6 @@ func StartProjectScan(root string) PrefetchResult {
 		Name:    "project_scan",
 		Started: true,
 		Detail:  fmt.Sprintf("Project scan initiated for %s", root),
-	}
-}
-
-// RunDeferredInit performs deferred initialization steps.
-// Each step runs independently; the trusted flag controls whether full init is performed.
-func RunDeferredInit(trusted bool) DeferredInitResult {
-	return DeferredInitResult{
-		Trusted:      trusted,
-		PluginInit:   true,
-		SkillInit:    true,
-		MCPPrefetch:  true,
-		SessionHooks: true,
 	}
 }
 
@@ -179,12 +149,12 @@ func RunSetup(cwd string, trusted bool) SetupReport {
 	}()
 	wg.Wait()
 
-	deferred := RunDeferredInit(trusted)
+	deferredInit := deferred.RunDeferredInit(trusted)
 
 	return SetupReport{
 		Setup:        ws,
 		Prefetches:   prefetches,
-		DeferredInit: deferred,
+		DeferredInit: deferredInit,
 		Trusted:      trusted,
 		Cwd:          cwd,
 	}
