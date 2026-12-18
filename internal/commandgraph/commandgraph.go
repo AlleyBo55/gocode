@@ -1,10 +1,10 @@
 package commandgraph
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/models"
+	"github.com/AlleyBo55/gocode/internal/report"
 )
 
 // CommandGraph segments commands into builtin, plugin-like, and skill-like categories.
@@ -46,6 +46,10 @@ func (cg *CommandGraph) Flattened() []models.PortingModule {
 
 // Render returns a Markdown-formatted summary of the command graph.
 func (cg *CommandGraph) Render() string {
-	return fmt.Sprintf("# Command Graph\n\nBuiltins: %d\nPlugin-like commands: %d\nSkill-like commands: %d\n",
-		len(cg.Builtins), len(cg.PluginLike), len(cg.SkillLike))
+	return report.New().
+		Title("Command Graph").
+		Linef("Builtins: %d", len(cg.Builtins)).
+		Linef("Plugin-like commands: %d", len(cg.PluginLike)).
+		Linef("Skill-like commands: %d", len(cg.SkillLike)).
+		String()
 }

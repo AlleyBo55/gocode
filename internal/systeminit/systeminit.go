@@ -1,30 +1,29 @@
 package systeminit
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/report"
 	"github.com/AlleyBo55/gocode/internal/setup"
 	"github.com/AlleyBo55/gocode/internal/tools"
 )
 
 // BuildSystemInitMessage assembles the system initialization message for a new session.
 func BuildSystemInitMessage(cmdReg *commands.CommandRegistry, toolReg *tools.ToolRegistry, trusted bool) string {
-	report := setup.RunSetup(".", trusted)
+	setupReport := setup.RunSetup(".", trusted)
 	cmds := cmdReg.GetCommands(true, true)
 	allTools := toolReg.GetTools(false, true, nil)
 	builtins := cmdReg.BuiltInCommandNames()
 
-	var b strings.Builder
-	b.WriteString("# System Init\n\n")
-	b.WriteString(fmt.Sprintf("Trusted: %v\n", report.Trusted))
-	b.WriteString(fmt.Sprintf("Built-in command names: %d\n", len(builtins)))
-	b.WriteString(fmt.Sprintf("Loaded command entries: %d\n", len(cmds)))
-	b.WriteString(fmt.Sprintf("Loaded tool entries: %d\n\n", len(allTools)))
-	b.WriteString("Startup steps:\n")
-	for _, step := range report.Setup.StartupSteps() {
-		b.WriteString(fmt.Sprintf("- %s\n", step))
+	b := report.New().
+		Title("System Init").
+		Linef("Trusted: %v", setupReport.Trusted).
+		Linef("Built-in command names: %d", len(builtins)).
+		Linef("Loaded command entries: %d", len(cmds)).
+		Linef("Loaded tool entries: %d", len(allTools)).
+		Blank().
+		Linef("Startup steps:")
+	for _, step := range setupReport.Setup.StartupSteps() {
+		b.Bulletf("%s", step)
 	}
 	return b.String()
 }

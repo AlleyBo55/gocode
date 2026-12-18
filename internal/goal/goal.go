@@ -16,6 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/AlleyBo55/gocode/internal/report"
 )
 
 // Status is the lifecycle state of a goal.
@@ -199,19 +201,18 @@ func (t *Tracker) Render() string {
 		return "No goal set. Use /goal <objective> to set one."
 	}
 	g := t.goal
-	var b strings.Builder
-	fmt.Fprintf(&b, "Objective: %s\n", g.Objective)
-	fmt.Fprintf(&b, "Status:    %s\n", g.Status)
+	b := report.New().
+		Linef("Objective: %s", g.Objective).
+		Linef("Status:    %s", g.Status)
 	if g.TokenBudget > 0 {
-		fmt.Fprintf(&b, "Budget:    %d / %d tokens used\n", g.TokensUsed, g.TokenBudget)
+		b.Linef("Budget:    %d / %d tokens used", g.TokensUsed, g.TokenBudget)
 	} else {
-		fmt.Fprintf(&b, "Tokens:    %d used (no budget)\n", g.TokensUsed)
+		b.Linef("Tokens:    %d used (no budget)", g.TokensUsed)
 	}
 	if g.Note != "" {
-		fmt.Fprintf(&b, "Note:      %s\n", g.Note)
+		b.Linef("Note:      %s", g.Note)
 	}
-	fmt.Fprintf(&b, "Updated:   %s\n", g.UpdatedAt.Format("2006-01-02 15:04:05"))
-	return b.String()
+	return b.Linef("Updated:   %s", g.UpdatedAt.Format("2006-01-02 15:04:05")).String()
 }
 
 func (t *Tracker) save() error {

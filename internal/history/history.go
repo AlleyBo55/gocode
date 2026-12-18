@@ -1,6 +1,6 @@
 package history
 
-import "fmt"
+import "github.com/AlleyBo55/gocode/internal/report"
 
 // HistoryEvent represents a single session history event.
 type HistoryEvent struct {
@@ -20,9 +20,9 @@ func (h *HistoryLog) Append(title, detail string) {
 
 // Render returns a Markdown-formatted timeline of all events.
 func (h *HistoryLog) Render() string {
-	out := "# Session History\n\n"
+	b := report.New().Title("Session History")
 	for _, e := range h.Events {
-		out += fmt.Sprintf("- %s: %s\n", e.Title, e.Detail)
+		b.Bulletf("%s: %s", e.Title, e.Detail)
 	}
-	return out
+	return b.String()
 }
