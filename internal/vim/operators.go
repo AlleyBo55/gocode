@@ -33,21 +33,17 @@ func ApplyOperatorTextObject(s *VimState, op Operator, obj TextObject) {
 
 func applyOpRange(s *VimState, op Operator, start, end int) {
 	yanked := string(s.Buffer[start:end])
-	switch op {
-	case OpDelete:
-		s.Yanked = yanked
-		s.Buffer = append(s.Buffer[:start], s.Buffer[end:]...)
-		s.Cursor = clampCursor(start, len(s.Buffer))
-		s.Mode = ModeNormal
-	case OpChange:
-		s.Yanked = yanked
-		s.Buffer = append(s.Buffer[:start], s.Buffer[end:]...)
-		s.Cursor = clampCursor(start, len(s.Buffer))
-		s.Mode = ModeInsert
-	case OpYank:
-		s.Yanked = yanked
-		s.Mode = ModeNormal
+	def, ok := operatorDefFor(op)
+	if !ok {
+		s.PendingOp = OpNone
+		return
 	}
+	s.Yanked = yanked
+	if op != OpYank {
+		s.Buffer = append(s.Buffer[:start], s.Buffer[end:]...)
+		s.Cursor = clampCursor(start, len(s.Buffer))
+	}
+	s.Mode = def.endMode
 	s.PendingOp = OpNone
 }
 

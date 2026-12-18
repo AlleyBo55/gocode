@@ -159,40 +159,10 @@ func handleNormal(s *VimState, key rune) (submit, quit bool) {
 	// --- Count prefix ---
 	case key >= '1' && key <= '9':
 		s.CountBuf += string(key)
-	case key == '0':
-		if s.CountBuf == "" {
-			s.Cursor = ApplyMotion(s, MotionLineStart, 1)
-		} else {
-			s.CountBuf += string(key)
-		}
 
-	// --- Basic motions ---
-	case key == 'h':
-		s.Cursor = ApplyMotion(s, MotionLeft, resolveCount(s))
-	case key == 'j':
-		s.Cursor = ApplyMotion(s, MotionDown, resolveCount(s))
-	case key == 'k':
-		s.Cursor = ApplyMotion(s, MotionUp, resolveCount(s))
-	case key == 'l':
-		s.Cursor = ApplyMotion(s, MotionRight, resolveCount(s))
-
-	// --- Word motions ---
-	case key == 'w':
-		s.Cursor = ApplyMotion(s, MotionWordForward, resolveCount(s))
-	case key == 'b':
-		s.Cursor = ApplyMotion(s, MotionWordBack, resolveCount(s))
-	case key == 'e':
-		s.Cursor = ApplyMotion(s, MotionWordEnd, resolveCount(s))
-
-	// --- Line/doc motions ---
-	case key == '$':
-		resolveCount(s)
-		s.Cursor = ApplyMotion(s, MotionLineEnd, 1)
+	// --- Line/doc motion prefixes ---
 	case key == 'g':
 		nctx.waitingG = true
-	case key == 'G':
-		resolveCount(s)
-		s.Cursor = ApplyMotion(s, MotionDocEnd, 1)
 
 	// --- Find char ---
 	case key == 'f':
@@ -201,20 +171,6 @@ func handleNormal(s *VimState, key rune) (submit, quit bool) {
 	case key == 'F':
 		nctx.waitingF = true
 		nctx.findForward = false
-
-	// --- Operators ---
-	case key == 'd':
-		s.PendingOp = OpDelete
-		s.Count = resolveCount(s)
-		s.Mode = ModeOperatorPending
-	case key == 'c':
-		s.PendingOp = OpChange
-		s.Count = resolveCount(s)
-		s.Mode = ModeOperatorPending
-	case key == 'y':
-		s.PendingOp = OpYank
-		s.Count = resolveCount(s)
-		s.Mode = ModeOperatorPending
 
 	// --- Single-key operations ---
 	case key == 'p':
@@ -243,6 +199,16 @@ func handleNormal(s *VimState, key rune) (submit, quit bool) {
 		clearPending(s)
 		nctx.waitingColon = true
 		nctx.colonBuf = ""
+
+	// --- Motion and operator keys (defined once in keys.go) ---
+	default:
+		if def, ok := motionKeyDefFor(key); ok {
+			applyNormalMotionKey(s, def)
+		} else if def, ok := operatorKeyDefFor(key); ok {
+			s.PendingOp = def.op
+			s.Count = resolveCount(s)
+			s.Mode = ModeOperatorPending
+		}
 	}
 
 	return false, false
@@ -271,20 +237,19 @@ func handleOperatorPending(s *VimState, key rune) (submit, quit bool) {
 		return false, false
 	}
 
-	switch {
 	// Same operator again -> line operation (dd, cc, yy)
-	case key == 'd' && op == OpDelete:
-		DeleteLine(s)
+	if def, ok := operatorKeyDefFor(key); ok && def.op == op {
+		if op == OpYank {
+			YankLine(s)
+		} else {
+			DeleteLine(s)
+		}
 		s.PendingOp = OpNone
-		s.Mode = ModeNormal
-	case key == 'c' && op == OpChange:
-		DeleteLine(s)
-		s.PendingOp = OpNone
-		s.Mode = ModeInsert
-	case key == 'y' && op == OpYank:
-		YankLine(s)
-		s.PendingOp = OpNone
-		s.Mode = ModeNormal
+		s.Mode = def.endMode
+		return false, false
+	}
+
+	switch {
 
 	// Escape -> cancel
 	case key == 27:
@@ -300,33 +265,16 @@ func handleOperatorPending(s *VimState, key rune) (submit, quit bool) {
 		nctx.waitingTextObj = true
 		nctx.textObjInner = false
 
-	// Motion keys
-	case key == 'h':
-		ApplyOperatorMotion(s, op, MotionLeft, count)
-	case key == 'j':
-		ApplyOperatorMotion(s, op, MotionDown, count)
-	case key == 'k':
-		ApplyOperatorMotion(s, op, MotionUp, count)
-	case key == 'l':
-		ApplyOperatorMotion(s, op, MotionRight, count)
-	case key == 'w':
-		ApplyOperatorMotion(s, op, MotionWordForward, count)
-	case key == 'b':
-		ApplyOperatorMotion(s, op, MotionWordBack, count)
-	case key == 'e':
-		ApplyOperatorMotion(s, op, MotionWordEnd, count)
-	case key == '0':
-		ApplyOperatorMotion(s, op, MotionLineStart, count)
-	case key == '$':
-		ApplyOperatorMotion(s, op, MotionLineEnd, count)
-	case key == 'G':
-		ApplyOperatorMotion(s, op, MotionDocEnd, count)
-
 	default:
-		// Unknown key -> cancel operator
-		s.PendingOp = OpNone
-		s.Mode = ModeNormal
-		clearPending(s)
+		// Motion keys are defined once in keys.go; anything else cancels.
+		if def, ok := motionKeyDefFor(key); ok {
+			ApplyOperatorMotion(s, op, def.motion, count)
+		} else {
+			// Unknown key -> cancel operator
+			s.PendingOp = OpNone
+			s.Mode = ModeNormal
+			clearPending(s)
+		}
 	}
 
 	return false, false
@@ -334,26 +282,14 @@ func handleOperatorPending(s *VimState, key rune) (submit, quit bool) {
 
 // resolveTextObjKey maps a char after i/a to a TextObject.
 func resolveTextObjKey(key rune, inner bool) TextObject {
-	if inner {
-		switch key {
-		case 'w':
-			return TextObjInnerWord
-		case '"':
-			return TextObjInnerQuote
-		case '(', ')':
-			return TextObjInnerParen
-		}
-	} else {
-		switch key {
-		case 'w':
-			return TextObjAWord
-		case '"':
-			return TextObjAQuote
-		case '(', ')':
-			return TextObjAParen
-		}
+	def, ok := textObjectKeyDefFor(key)
+	if !ok {
+		return TextObjNone
 	}
-	return TextObjNone
+	if inner {
+		return def.inner
+	}
+	return def.around
 }
 
 // --- Search Mode ---
@@ -436,20 +372,19 @@ func matchAt(buf []rune, pos int, target []rune) bool {
 // --- Visual Mode ---
 
 func handleVisual(s *VimState, key rune) (submit, quit bool) {
-	switch key {
-	case 27:
+	if key == 27 {
 		s.Mode = ModeNormal
-	case 'd':
-		DeleteChar(s)
-		s.Mode = ModeNormal
-	case 'y':
-		if s.Cursor < len(s.Buffer) {
-			s.Yanked = string(s.Buffer[s.Cursor : s.Cursor+1])
+		return false, false
+	}
+	if def, ok := operatorKeyDefFor(key); ok {
+		if def.op == OpYank {
+			if s.Cursor < len(s.Buffer) {
+				s.Yanked = string(s.Buffer[s.Cursor : s.Cursor+1])
+			}
+		} else {
+			DeleteChar(s)
 		}
-		s.Mode = ModeNormal
-	case 'c':
-		DeleteChar(s)
-		s.Mode = ModeInsert
+		s.Mode = def.endMode
 	}
 	return false, false
 }
