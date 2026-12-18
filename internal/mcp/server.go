@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/commands"
+	"github.com/AlleyBo55/gocode/internal/httputil"
 	"github.com/AlleyBo55/gocode/internal/manifest"
 	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/runtime"
@@ -686,8 +687,7 @@ func (s *MCPServer) HTTPHandler() http.Handler {
 					Data:    err.Error(),
 				},
 			}
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(resp)
+			httputil.WriteJSON(w, http.StatusOK, resp)
 			return
 		}
 
@@ -699,8 +699,7 @@ func (s *MCPServer) HTTPHandler() http.Handler {
 		if resp.ID == nil {
 			resp.ID = req.ID
 		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp)
+		httputil.WriteJSON(w, http.StatusOK, resp)
 	})
 	return mux
 }
