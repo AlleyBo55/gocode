@@ -2,11 +2,14 @@ package orchestrator
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/tools"
 )
 
 // --- Test helpers ---
@@ -246,5 +249,117 @@ func TestFilteredExecutor_RestrictsTools(t *testing.T) {
 	}
 	if tools[0].Name != "allowed_tool" {
 		t.Errorf("expected allowed_tool, got %s", tools[0].Name)
+	}
+}
+
+type stubToolExecutor struct {
+	name  string
+	calls int
+}
+
+func (s *stubToolExecutor) Execute(map[string]interface{}) toolimpl.ToolResult {
+	s.calls++
+	return toolimpl.ToolResult{Success: true, Output: "ran " + s.name}
+}
+
+func TestFilteredExecutorMatchesToolNamesCaseInsensitively(t *testing.T) {
+	impl := toolimpl.NewRegistry()
+	stub := &stubToolExecutor{name: "FileReadTool"}
+	impl.Set("FileReadTool", stub)
+	toolReg, err := tools.NewToolRegistry([]byte(`[{"name":"FileReadTool"},{"name":"BashTool"}]`))
+	if err != nil {
+		t.Fatalf("NewToolRegistry: %v", err)
+	}
+	inner := agent.NewRegistryExecutor(impl, toolReg)
+	filtered := &permFilteredExecutor{
+		inner:   inner,
+		allowed: toSet([]string{"filereadtool"}),
+	}
+
+	if result := filtered.Execute("filereadtool", nil); result.IsError || result.Output != "ran FileReadTool" {
+		t.Errorf("profile lowercase filereadtool should execute FileReadTool: %+v", result)
+	}
+	if result := filtered.Execute("FileReadTool", nil); result.IsError || result.Output != "ran FileReadTool" {
+		t.Errorf("canonical FileReadTool should be permitted: %+v", result)
+	}
+	if stub.calls != 2 {
+		t.Errorf("stub calls = %d, want 2", stub.calls)
+	}
+	if result := filtered.Execute(" FileReadTool ", nil); !result.IsError || !strings.Contains(result.Output, "not permitted") {
+		t.Errorf("padded tool name must be rejected by the permission check: %+v", result)
+	}
+	if result := filtered.Execute("BashTool", nil); !result.IsError {
+		t.Errorf("BashTool should remain blocked: %+v", result)
+	}
+	if stub.calls != 2 {
+		t.Errorf("blocked calls reached stub: calls = %d, want 2", stub.calls)
+	}
+
+	toolsList := filtered.ListTools()
+	if len(toolsList) != 1 || toolsList[0].Name != "FileReadTool" {
+		t.Errorf("ListTools = %+v, want only FileReadTool", toolsList)
+	}
+}
+
+type captureProvider struct {
+	requests []apitypes.MessageRequest
+}
+
+func (p *captureProvider) SendMessage(_ context.Context, req apitypes.MessageRequest) (*apitypes.MessageResponse, error) {
+	p.requests = append(p.requests, req)
+	return &apitypes.MessageResponse{
+		Role:    "assistant",
+		Content: []apitypes.OutputContentBlock{{Kind: "text", Text: "ok"}},
+	}, nil
+}
+
+func (p *captureProvider) StreamMessage(_ context.Context, _ apitypes.MessageRequest) (<-chan apitypes.StreamEvent, error) {
+	ch := make(chan apitypes.StreamEvent)
+	close(ch)
+	return ch, nil
+}
+
+func (p *captureProvider) Kind() apiclient.ProviderKind { return apiclient.ProviderAnthropic }
+
+func TestDelegate_BuiltinToolPermsMatchCanonicalToolNames(t *testing.T) {
+	inner := agent.NewStaticExecutor()
+	for _, name := range []string{"BashTool", "FileReadTool", "FileEditTool", "GlobTool", "GrepTool"} {
+		toolName := name
+		inner.Register(name, func(map[string]interface{}) apitypes.ToolResult {
+			return apitypes.ToolResult{Output: "ran " + toolName}
+		})
+	}
+	p := &captureProvider{}
+	router := apiclient.NewModelRouter(map[apiclient.TaskCategory]*apiclient.FallbackProvider{
+		apiclient.CategoryQuick: apiclient.NewFallbackProvider([]apiclient.FallbackEntry{{Model: "test", Provider: p}}, nil),
+		apiclient.CategoryDeep:  apiclient.NewFallbackProvider([]apiclient.FallbackEntry{{Model: "test", Provider: p}}, nil),
+	})
+	o := NewOrchestrator(router, inner)
+
+	if _, err := o.Delegate(context.Background(), "deep-worker", "inspect"); err != nil {
+		t.Fatalf("Delegate: %v", err)
+	}
+	if len(p.requests) == 0 {
+		t.Fatal("provider received no request")
+	}
+	got := map[string]bool{}
+	for _, tool := range p.requests[0].Tools {
+		got[tool.Name] = true
+	}
+	for _, want := range []string{"BashTool", "FileReadTool", "GlobTool", "GrepTool"} {
+		if !got[want] {
+			t.Errorf("deep-worker missing permitted tool %s; offered %v", want, got)
+		}
+	}
+	if got["FileEditTool"] {
+		t.Error("deep-worker must not be offered FileEditTool")
+	}
+
+	filtered := o.filteredExecutor(o.registry["deep-worker"])
+	if result := filtered.Execute("filereadtool", nil); result.IsError || result.Output != "ran FileReadTool" {
+		t.Errorf("deep-worker should execute lowercase permitted filereadtool: %+v", result)
+	}
+	if result := filtered.Execute("fileedittool", nil); !result.IsError {
+		t.Errorf("deep-worker should reject fileedittool: %+v", result)
 	}
 }

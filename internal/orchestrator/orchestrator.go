@@ -343,11 +343,12 @@ func extractTextOutput(resp *apitypes.MessageResponse) string {
 	return text
 }
 
-// toSet converts a string slice to a map for O(1) lookups.
+// toSet converts a string slice to a lowercase map for O(1) lookups.
+// Tool names use the same lowercase canonical form as toolimpl.Registry.
 func toSet(items []string) map[string]bool {
 	s := make(map[string]bool, len(items))
 	for _, item := range items {
-		s[item] = true
+		s[strings.ToLower(item)] = true
 	}
 	return s
 }
@@ -359,20 +360,21 @@ type permFilteredExecutor struct {
 }
 
 func (f *permFilteredExecutor) Execute(name string, input map[string]interface{}) apitypes.ToolResult {
-	if !f.allowed[name] {
+	canonical := strings.ToLower(name)
+	if !f.allowed[canonical] {
 		return apitypes.ToolResult{
 			Output:  fmt.Sprintf("tool %q is not permitted for this sub-agent", name),
 			IsError: true,
 		}
 	}
-	return f.inner.Execute(name, input)
+	return f.inner.Execute(canonical, input)
 }
 
 func (f *permFilteredExecutor) ListTools() []apitypes.ToolDef {
 	all := f.inner.ListTools()
 	filtered := make([]apitypes.ToolDef, 0, len(f.allowed))
 	for _, t := range all {
-		if f.allowed[t.Name] {
+		if f.allowed[strings.ToLower(t.Name)] {
 			filtered = append(filtered, t)
 		}
 	}
