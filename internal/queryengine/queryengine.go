@@ -63,17 +63,33 @@ type QueryEnginePort struct {
 	compacted         bool
 }
 
-// FromWorkspace creates a new QueryEnginePort for a fresh workspace session.
-func FromWorkspace(config QueryEngineConfig, sessionStore *session.SessionStore) *QueryEnginePort {
+// newQueryEnginePort is the one place a QueryEnginePort is assembled, so a
+// fresh workspace session and a restored session can never disagree about
+// the defaults (empty denials, fresh transcript) they start from.
+func newQueryEnginePort(
+	config QueryEngineConfig,
+	sessionID string,
+	messages []string,
+	usage models.UsageSummary,
+	store *session.SessionStore,
+	turnCount int,
+) *QueryEnginePort {
 	return &QueryEnginePort{
 		Config:            config,
-		SessionID:         uuid.New().String(),
-		Messages:          []string{},
+		SessionID:         sessionID,
+		Messages:          messages,
 		PermissionDenials: []models.PermissionDenial{},
-		TotalUsage:        models.UsageSummary{},
+		TotalUsage:        usage,
 		Transcript:        transcript.NewTranscriptStore(),
-		SessionStore:      sessionStore,
+		SessionStore:      store,
+		turnCount:         turnCount,
 	}
+}
+
+// FromWorkspace creates a new QueryEnginePort for a fresh workspace session.
+func FromWorkspace(config QueryEngineConfig, sessionStore *session.SessionStore) *QueryEnginePort {
+	return newQueryEnginePort(config, uuid.New().String(), []string{},
+		models.UsageSummary{}, sessionStore, 0)
 }
 
 // FromSavedSession restores a QueryEnginePort from a previously saved session.
@@ -88,19 +104,39 @@ func FromSavedSession(sessionID string, config QueryEngineConfig, store *session
 		messages[i] = m.Content
 	}
 
-	return &QueryEnginePort{
-		Config:            config,
-		SessionID:         sessionID,
-		Messages:          messages,
-		PermissionDenials: []models.PermissionDenial{},
-		TotalUsage: models.UsageSummary{
-			InputTokens:  stored.InputTokens,
-			OutputTokens: stored.OutputTokens,
-		},
-		Transcript:   transcript.NewTranscriptStore(),
-		SessionStore: store,
-		turnCount:    len(stored.Messages) / 2, // approximate turns from message pairs
-	}, nil
+	usage := models.UsageSummary{
+		InputTokens:  stored.InputTokens,
+		OutputTokens: stored.OutputTokens,
+	}
+	// approximate turns from message pairs
+	return newQueryEnginePort(config, sessionID, messages, usage, store,
+		len(stored.Messages)/2), nil
+}
+
+// turnResult is the one place a TurnResult is assembled, so every stop
+// reason (completed, max turns, max budget) reports the prompt, matches,
+// denials and cumulative usage in exactly the same shape.
+func (qe *QueryEnginePort) turnResult(
+	prompt, output string,
+	matchedCommands, matchedTools []string,
+	deniedTools []models.PermissionDenial,
+	stopReason string,
+) TurnResult {
+	return TurnResult{
+		Prompt:            prompt,
+		Output:            output,
+		MatchedCommands:   matchedCommands,
+		MatchedTools:      matchedTools,
+		PermissionDenials: deniedTools,
+		Usage:             qe.TotalUsage,
+		StopReason:        stopReason,
+	}
+}
+
+// totalTokens is the cumulative input+output token count the budget check
+// and the summary both report.
+func (qe *QueryEnginePort) totalTokens() int {
+	return qe.TotalUsage.InputTokens + qe.TotalUsage.OutputTokens
 }
 
 // SubmitMessage processes a prompt and returns a TurnResult.
@@ -113,15 +149,8 @@ func (qe *QueryEnginePort) SubmitMessage(
 ) TurnResult {
 	// Check max turns
 	if qe.Config.MaxTurns > 0 && qe.turnCount >= qe.Config.MaxTurns {
-		return TurnResult{
-			Prompt:            prompt,
-			Output:            "Maximum turns reached.",
-			MatchedCommands:   matchedCommands,
-			MatchedTools:      matchedTools,
-			PermissionDenials: deniedTools,
-			Usage:             qe.TotalUsage,
-			StopReason:        "max_turns_reached",
-		}
+		return qe.turnResult(prompt, "Maximum turns reached.",
+			matchedCommands, matchedTools, deniedTools, "max_turns_reached")
 	}
 
 	// Format output from prompt and matched items
@@ -140,31 +169,16 @@ func (qe *QueryEnginePort) SubmitMessage(
 	qe.PermissionDenials = append(qe.PermissionDenials, deniedTools...)
 
 	// Check budget
-	totalTokens := qe.TotalUsage.InputTokens + qe.TotalUsage.OutputTokens
-	if qe.Config.MaxBudgetTokens > 0 && totalTokens >= qe.Config.MaxBudgetTokens {
-		return TurnResult{
-			Prompt:            prompt,
-			Output:            output,
-			MatchedCommands:   matchedCommands,
-			MatchedTools:      matchedTools,
-			PermissionDenials: deniedTools,
-			Usage:             qe.TotalUsage,
-			StopReason:        "max_budget_reached",
-		}
+	if qe.Config.MaxBudgetTokens > 0 && qe.totalTokens() >= qe.Config.MaxBudgetTokens {
+		return qe.turnResult(prompt, output,
+			matchedCommands, matchedTools, deniedTools, "max_budget_reached")
 	}
 
 	// Compact if needed
 	qe.CompactMessagesIfNeeded()
 
-	return TurnResult{
-		Prompt:            prompt,
-		Output:            output,
-		MatchedCommands:   matchedCommands,
-		MatchedTools:      matchedTools,
-		PermissionDenials: deniedTools,
-		Usage:             qe.TotalUsage,
-		StopReason:        "completed",
-	}
+	return qe.turnResult(prompt, output,
+		matchedCommands, matchedTools, deniedTools, "completed")
 }
 
 // formatOutput builds a response string from the prompt and matched items.
@@ -180,6 +194,12 @@ func formatOutput(prompt string, matchedCommands, matchedTools []string) string 
 	return sb.String()
 }
 
+// streamEvent is the one place a StreamEvent is assembled, so every event
+// StreamSubmitMessage yields carries its type and data payload the same way.
+func streamEvent(eventType string, data map[string]interface{}) StreamEvent {
+	return StreamEvent{Type: eventType, Data: data}
+}
+
 // StreamSubmitMessage processes a prompt and yields streaming events via a channel.
 // Events: message_start, command_match, tool_match, permission_denial, message_delta, message_stop.
 func (qe *QueryEnginePort) StreamSubmitMessage(
@@ -193,61 +213,46 @@ func (qe *QueryEnginePort) StreamSubmitMessage(
 		defer close(ch)
 
 		// message_start
-		ch <- StreamEvent{
-			Type: "message_start",
-			Data: map[string]interface{}{
-				"prompt":     prompt,
-				"session_id": qe.SessionID,
-			},
-		}
+		ch <- streamEvent("message_start", map[string]interface{}{
+			"prompt":     prompt,
+			"session_id": qe.SessionID,
+		})
 
 		// command_match events
 		for _, cmd := range matchedCommands {
-			ch <- StreamEvent{
-				Type: "command_match",
-				Data: map[string]interface{}{"command": cmd},
-			}
+			ch <- streamEvent("command_match",
+				map[string]interface{}{"command": cmd})
 		}
 
 		// tool_match events
 		for _, tool := range matchedTools {
-			ch <- StreamEvent{
-				Type: "tool_match",
-				Data: map[string]interface{}{"tool": tool},
-			}
+			ch <- streamEvent("tool_match",
+				map[string]interface{}{"tool": tool})
 		}
 
 		// permission_denial events
 		for _, denial := range deniedTools {
-			ch <- StreamEvent{
-				Type: "permission_denial",
-				Data: map[string]interface{}{
-					"tool_name": denial.ToolName,
-					"reason":    denial.Reason,
-				},
-			}
+			ch <- streamEvent("permission_denial", map[string]interface{}{
+				"tool_name": denial.ToolName,
+				"reason":    denial.Reason,
+			})
 		}
 
 		// Process the turn via SubmitMessage
 		result := qe.SubmitMessage(prompt, matchedCommands, matchedTools, deniedTools)
 
 		// message_delta with the output
-		ch <- StreamEvent{
-			Type: "message_delta",
-			Data: map[string]interface{}{"content": result.Output},
-		}
+		ch <- streamEvent("message_delta",
+			map[string]interface{}{"content": result.Output})
 
 		// message_stop
-		ch <- StreamEvent{
-			Type: "message_stop",
-			Data: map[string]interface{}{
-				"stop_reason": result.StopReason,
-				"usage": map[string]interface{}{
-					"input_tokens":  result.Usage.InputTokens,
-					"output_tokens": result.Usage.OutputTokens,
-				},
+		ch <- streamEvent("message_stop", map[string]interface{}{
+			"stop_reason": result.StopReason,
+			"usage": map[string]interface{}{
+				"input_tokens":  result.Usage.InputTokens,
+				"output_tokens": result.Usage.OutputTokens,
 			},
-		}
+		})
 	}()
 
 	return ch
@@ -311,8 +316,7 @@ func (qe *QueryEnginePort) RenderSummary() string {
 	sb.WriteString(fmt.Sprintf("Input tokens: %d\n", qe.TotalUsage.InputTokens))
 	sb.WriteString(fmt.Sprintf("Output tokens: %d\n", qe.TotalUsage.OutputTokens))
 
-	totalTokens := qe.TotalUsage.InputTokens + qe.TotalUsage.OutputTokens
-	sb.WriteString(fmt.Sprintf("Total tokens: %d / %d\n", totalTokens, qe.Config.MaxBudgetTokens))
+	sb.WriteString(fmt.Sprintf("Total tokens: %d / %d\n", qe.totalTokens(), qe.Config.MaxBudgetTokens))
 
 	if len(qe.PermissionDenials) > 0 {
 		sb.WriteString(fmt.Sprintf("Permission denials: %d\n", len(qe.PermissionDenials)))
