@@ -20,66 +20,28 @@ var (
 	goWhite = lipgloss.Color("255")
 	goBlack = lipgloss.Color("16")
 
-	// Header bar — Go blue background, white text
-	headerStyle = lipgloss.NewStyle().
-			Background(goBlue).
-			Foreground(goBlack).
-			Bold(true).
-			Padding(0, 1)
+	// Themed styles, built by rebuildStyles from the colors above so the
+	// initial definitions and ApplyTheme can never drift apart.
+	headerStyle lipgloss.Style
+	statusBarStyle lipgloss.Style
+	modeBuildStyle lipgloss.Style
+	userStyle lipgloss.Style
+	assistantStyle lipgloss.Style
+	toolStyle lipgloss.Style
+	thinkingStyle lipgloss.Style
+	errorStyle lipgloss.Style
+	inputPromptStyle lipgloss.Style
+	inputStyle lipgloss.Style
+	helpStyle lipgloss.Style
+	helpKeyStyle lipgloss.Style
+	diffHeaderStyle lipgloss.Style
 
-	// Status bar — dark navy background
-	statusBarStyle = lipgloss.NewStyle().
-			Background(goDark).
-			Foreground(goGray).
-			Padding(0, 1)
-
-	// Mode indicators
-	modeBuildStyle = lipgloss.NewStyle().
-			Background(goBlue).
-			Foreground(goBlack).
-			Bold(true).
-			Padding(0, 1)
-
+	// Plan-mode badge: fixed amber, not themed
 	modePlanStyle = lipgloss.NewStyle().
 			Background(lipgloss.Color("178")). // amber/yellow for plan
 			Foreground(goBlack).
 			Bold(true).
 			Padding(0, 1)
-
-	// Chat message prefixes — Go blue for assistant, teal for user
-	userStyle = lipgloss.NewStyle().
-			Foreground(goTeal).
-			Bold(true)
-
-	assistantStyle = lipgloss.NewStyle().
-			Foreground(goBlue).
-			Bold(true)
-
-	toolStyle = lipgloss.NewStyle().
-			Foreground(goGray)
-
-	thinkingStyle = lipgloss.NewStyle().
-			Foreground(goGray).
-			Italic(true)
-
-	errorStyle = lipgloss.NewStyle().
-			Foreground(goPink)
-
-	// Input area — teal prompt, white text
-	inputPromptStyle = lipgloss.NewStyle().
-				Foreground(goTeal).
-				Bold(true)
-
-	inputStyle = lipgloss.NewStyle().
-			Foreground(goWhite)
-
-	// Help bar
-	helpStyle = lipgloss.NewStyle().
-			Foreground(goGray)
-
-	helpKeyStyle = lipgloss.NewStyle().
-			Foreground(goBlue).
-			Bold(true)
 
 	// Diff panel styles
 	diffPanelStyle = lipgloss.NewStyle().
@@ -94,24 +56,15 @@ var (
 	diffRemoveStyle = lipgloss.NewStyle().
 			Foreground(lipgloss.Color("203")) // red
 
-	diffHeaderStyle = lipgloss.NewStyle().
-			Foreground(goBlue).
-			Bold(true)
-
 	// Gopher ASCII art for empty state
 	_ = gopherArt // unused placeholder
 	gopherArt = string(goBlue)
 )
 
-// ApplyTheme updates all style variables to use the given theme's colors.
-func ApplyTheme(t Theme) {
-	goBlue = lipgloss.Color(t.Primary)
-	goTeal = lipgloss.Color(t.Secondary)
-	goPink = lipgloss.Color(t.Accent)
-	goDark = lipgloss.Color(t.Background)
-	goWhite = lipgloss.Color(t.Text)
-	goGray = lipgloss.Color(t.Dim)
-
+// rebuildStyles (re)builds every themed style from the current colors.
+// It is the single definition of each style: init uses it for the default
+// palette and ApplyTheme uses it after swapping the colors.
+func rebuildStyles() {
 	headerStyle = lipgloss.NewStyle().Background(goBlue).Foreground(goBlack).Bold(true).Padding(0, 1)
 	statusBarStyle = lipgloss.NewStyle().Background(goDark).Foreground(goGray).Padding(0, 1)
 	modeBuildStyle = lipgloss.NewStyle().Background(goBlue).Foreground(goBlack).Bold(true).Padding(0, 1)
@@ -125,6 +78,22 @@ func ApplyTheme(t Theme) {
 	helpStyle = lipgloss.NewStyle().Foreground(goGray)
 	helpKeyStyle = lipgloss.NewStyle().Foreground(goBlue).Bold(true)
 	diffHeaderStyle = lipgloss.NewStyle().Foreground(goBlue).Bold(true)
+}
+
+func init() {
+	rebuildStyles()
+}
+
+// ApplyTheme updates all style variables to use the given theme's colors.
+func ApplyTheme(t Theme) {
+	goBlue = lipgloss.Color(t.Primary)
+	goTeal = lipgloss.Color(t.Secondary)
+	goPink = lipgloss.Color(t.Accent)
+	goDark = lipgloss.Color(t.Background)
+	goWhite = lipgloss.Color(t.Text)
+	goGray = lipgloss.Color(t.Dim)
+
+	rebuildStyles()
 }
 
 // GopherWelcome returns the GOCODE ASCII art welcome for empty chat state.
