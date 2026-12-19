@@ -321,7 +321,13 @@ type FileEditTool struct{}
 func (t *FileEditTool) Execute(params map[string]interface{}) ToolResult {
 	path, _ := params["path"].(string)
 	oldText, _ := params["old_text"].(string)
-	newText, _ := params["new_text"].(string)
+	// new_text is required by the schema, but an explicit "" is a deliberate
+	// deletion. Absent or non-string must not fall through to "" and delete
+	// old_text while reporting success.
+	newText, ok := params["new_text"].(string)
+	if !ok {
+		return ToolResult{Success: false, Error: "missing required param: new_text"}
+	}
 
 	if path == "" || oldText == "" {
 		return ToolResult{Success: false, Error: "missing required params: path, old_text"}
@@ -358,7 +364,13 @@ type FileWriteTool struct{}
 
 func (t *FileWriteTool) Execute(params map[string]interface{}) ToolResult {
 	path, _ := params["path"].(string)
-	content, _ := params["content"].(string)
+	// content is required by the schema, but an explicit "" is a deliberate
+	// empty file. Absent or non-string must not fall through to "" and
+	// truncate an existing file while reporting success.
+	content, ok := params["content"].(string)
+	if !ok {
+		return ToolResult{Success: false, Error: "missing required param: content"}
+	}
 
 	if path == "" {
 		return ToolResult{Success: false, Error: "missing required param: path"}
