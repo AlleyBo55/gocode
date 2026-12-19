@@ -266,19 +266,41 @@ func (b *Bridge) handleWS(w http.ResponseWriter, r *http.Request) {
 	b.mu.Unlock()
 
 	// Send handshake to client.
-	hsPayload, _ := json.Marshal(HandshakePayload{
-		SessionID:       sessionID,
-		ProtocolVersion: ProtocolVersion,
-	})
-	_ = sess.writeMessage(Message{
-		Type:      MsgStatus,
-		ID:        generateID(),
-		SessionID: sessionID,
-		Payload:   hsPayload,
-	})
+	hsMsg, err := handshakeMessage(sessionID)
+	if err != nil {
+		log.Printf("bridge handshake: %v", err)
+	} else {
+		_ = sess.writeMessage(hsMsg)
+	}
 
 	// Read loop — process incoming messages until the connection closes.
 	go b.readLoop(sess)
+}
+
+// handshakeMessage builds the first frame a client sees, through the shared
+// marshalMessage path so its envelope and marshal error match every other
+// outbound payload message.
+func handshakeMessage(sessionID string) (Message, error) {
+	msg, err := marshalMessage(MsgStatus, generateID(), HandshakePayload{
+		SessionID:       sessionID,
+		ProtocolVersion: ProtocolVersion,
+	}, "bridge handshake")
+	if err != nil {
+		return Message{}, err
+	}
+	msg.SessionID = sessionID
+	return msg, nil
+}
+
+// invalidFormatMessage builds the error reply for an unparseable frame,
+// through the shared marshalMessage path.
+func invalidFormatMessage(sessionID string) (Message, error) {
+	msg, err := marshalMessage(MsgError, generateID(), map[string]string{"error": "invalid message format"}, "bridge error")
+	if err != nil {
+		return Message{}, err
+	}
+	msg.SessionID = sessionID
+	return msg, nil
 }
 
 // readLoop reads WebSocket frames from a session and dispatches messages.
@@ -302,13 +324,12 @@ func (b *Bridge) readLoop(sess *Session) {
 
 		var msg Message
 		if err := json.Unmarshal(data, &msg); err != nil {
-			errPayload, _ := json.Marshal(map[string]string{"error": "invalid message format"})
-			_ = sess.writeMessage(Message{
-				Type:      MsgError,
-				ID:        generateID(),
-				SessionID: sess.ID,
-				Payload:   errPayload,
-			})
+			errMsg, merr := invalidFormatMessage(sess.ID)
+			if merr != nil {
+				log.Printf("bridge error reply: %v", merr)
+			} else {
+				_ = sess.writeMessage(errMsg)
+			}
 			continue
 		}
 
