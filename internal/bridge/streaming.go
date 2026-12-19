@@ -18,7 +18,8 @@ type notificationPayload struct {
 // marshalMessage marshals payload and wraps it in a Message of the given
 // type and ID, reporting a marshal failure under the caller's label. Every
 // outbound bridge message that carries a typed payload -- chat streaming,
-// notifications and permission requests -- is built here, so the marshal,
+// notifications, permission requests, the handshake and the invalid-format
+// error -- is built here, so the marshal,
 // the error wording and the envelope can never drift apart between them.
 func marshalMessage(msgType MessageType, id string, payload any, label string) (Message, error) {
 	data, err := json.Marshal(payload)
