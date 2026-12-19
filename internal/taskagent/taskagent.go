@@ -104,15 +104,28 @@ func (m *TaskManager) Create(description string, work func(ctx context.Context, 
 	return t, nil
 }
 
-// Get returns a task by ID.
-func (m *TaskManager) Get(id string) (*Task, error) {
+// withTask runs fn with the task registered under id while holding the
+// manager lock, or reports the shared not-found error. Get, Stop, Output
+// and Update all resolve their task through here, so the locking, the
+// lookup and the error can never drift apart between them.
+func (m *TaskManager) withTask(id string, fn func(t *Task) error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	t, ok := m.tasks[id]
 	if !ok {
-		return nil, fmt.Errorf("task not found: %s", id)
+		return fmt.Errorf("task not found: %s", id)
 	}
-	return t, nil
+	return fn(t)
+}
+
+// Get returns a task by ID.
+func (m *TaskManager) Get(id string) (*Task, error) {
+	var task *Task
+	err := m.withTask(id, func(t *Task) error {
+		task = t
+		return nil
+	})
+	return task, err
 }
 
 // List returns all tasks.
@@ -128,39 +141,30 @@ func (m *TaskManager) List() []*Task {
 
 // Stop cancels a running task.
 func (m *TaskManager) Stop(id string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	t, ok := m.tasks[id]
-	if !ok {
-		return fmt.Errorf("task not found: %s", id)
-	}
-	if t.State != TaskRunning {
-		return fmt.Errorf("task %s is not running (state: %s)", id, t.State)
-	}
-	t.Cancel()
-	t.State = TaskStopped
-	return nil
+	return m.withTask(id, func(t *Task) error {
+		if t.State != TaskRunning {
+			return fmt.Errorf("task %s is not running (state: %s)", id, t.State)
+		}
+		t.Cancel()
+		t.State = TaskStopped
+		return nil
+	})
 }
 
 // Output returns buffered output for a task.
 func (m *TaskManager) Output(id string) ([]string, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	t, ok := m.tasks[id]
-	if !ok {
-		return nil, fmt.Errorf("task not found: %s", id)
-	}
-	return t.Output.Lines(), nil
+	var lines []string
+	err := m.withTask(id, func(t *Task) error {
+		lines = t.Output.Lines()
+		return nil
+	})
+	return lines, err
 }
 
 // Update modifies the task description.
 func (m *TaskManager) Update(id string, description string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	t, ok := m.tasks[id]
-	if !ok {
-		return fmt.Errorf("task not found: %s", id)
-	}
-	t.Description = description
-	return nil
+	return m.withTask(id, func(t *Task) error {
+		t.Description = description
+		return nil
+	})
 }
