@@ -8,6 +8,8 @@ import (
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/toolimpl"
+	"github.com/AlleyBo55/gocode/internal/tools"
 )
 
 // --- Test helpers ---
@@ -250,43 +252,52 @@ func TestFilteredExecutor_RestrictsTools(t *testing.T) {
 	}
 }
 
-// canonicalToolExecutor is a ToolExecutor whose tool names use the canonical
-// TitleCase spelling from data/tools.json, like RegistryExecutor in production.
-type canonicalToolExecutor struct {
-	tools []apitypes.ToolDef
+type stubToolExecutor struct {
+	name  string
+	calls int
 }
 
-func (e *canonicalToolExecutor) Execute(name string, _ map[string]interface{}) apitypes.ToolResult {
-	for _, tool := range e.tools {
-		if strings.EqualFold(tool.Name, name) {
-			return apitypes.ToolResult{Output: "ran " + tool.Name}
-		}
-	}
-	return apitypes.ToolResult{Output: "unknown tool: " + name, IsError: true}
+func (s *stubToolExecutor) Execute(map[string]interface{}) toolimpl.ToolResult {
+	s.calls++
+	return toolimpl.ToolResult{Success: true, Output: "ran " + s.name}
 }
-
-func (e *canonicalToolExecutor) ListTools() []apitypes.ToolDef { return e.tools }
 
 func TestFilteredExecutorMatchesToolNamesCaseInsensitively(t *testing.T) {
-	inner := &canonicalToolExecutor{tools: []apitypes.ToolDef{
-		{Name: "FileReadTool"},
-		{Name: "BashTool"},
-	}}
+	impl := toolimpl.NewRegistry()
+	stub := &stubToolExecutor{name: "FileReadTool"}
+	impl.Set("FileReadTool", stub)
+	toolReg, err := tools.NewToolRegistry([]byte(`[{"name":"FileReadTool"},{"name":"BashTool"}]`))
+	if err != nil {
+		t.Fatalf("NewToolRegistry: %v", err)
+	}
+	inner := agent.NewRegistryExecutor(impl, toolReg)
 	filtered := &permFilteredExecutor{
 		inner:   inner,
 		allowed: toSet([]string{"filereadtool"}),
 	}
 
+	if result := filtered.Execute("filereadtool", nil); result.IsError || result.Output != "ran FileReadTool" {
+		t.Errorf("profile lowercase filereadtool should execute FileReadTool: %+v", result)
+	}
 	if result := filtered.Execute("FileReadTool", nil); result.IsError || result.Output != "ran FileReadTool" {
 		t.Errorf("canonical FileReadTool should be permitted: %+v", result)
+	}
+	if stub.calls != 2 {
+		t.Errorf("stub calls = %d, want 2", stub.calls)
+	}
+	if result := filtered.Execute(" FileReadTool ", nil); !result.IsError || !strings.Contains(result.Output, "not permitted") {
+		t.Errorf("padded tool name must be rejected by the permission check: %+v", result)
 	}
 	if result := filtered.Execute("BashTool", nil); !result.IsError {
 		t.Errorf("BashTool should remain blocked: %+v", result)
 	}
+	if stub.calls != 2 {
+		t.Errorf("blocked calls reached stub: calls = %d, want 2", stub.calls)
+	}
 
-	tools := filtered.ListTools()
-	if len(tools) != 1 || tools[0].Name != "FileReadTool" {
-		t.Errorf("ListTools = %+v, want only FileReadTool", tools)
+	toolsList := filtered.ListTools()
+	if len(toolsList) != 1 || toolsList[0].Name != "FileReadTool" {
+		t.Errorf("ListTools = %+v, want only FileReadTool", toolsList)
 	}
 }
 
@@ -313,7 +324,10 @@ func (p *captureProvider) Kind() apiclient.ProviderKind { return apiclient.Provi
 func TestDelegate_BuiltinToolPermsMatchCanonicalToolNames(t *testing.T) {
 	inner := agent.NewStaticExecutor()
 	for _, name := range []string{"BashTool", "FileReadTool", "FileEditTool", "GlobTool", "GrepTool"} {
-		inner.Register(name, func(map[string]interface{}) apitypes.ToolResult { return apitypes.ToolResult{} })
+		toolName := name
+		inner.Register(name, func(map[string]interface{}) apitypes.ToolResult {
+			return apitypes.ToolResult{Output: "ran " + toolName}
+		})
 	}
 	p := &captureProvider{}
 	router := apiclient.NewModelRouter(map[apiclient.TaskCategory]*apiclient.FallbackProvider{
@@ -339,5 +353,13 @@ func TestDelegate_BuiltinToolPermsMatchCanonicalToolNames(t *testing.T) {
 	}
 	if got["FileEditTool"] {
 		t.Error("deep-worker must not be offered FileEditTool")
+	}
+
+	filtered := o.filteredExecutor(o.registry["deep-worker"])
+	if result := filtered.Execute("filereadtool", nil); result.IsError || result.Output != "ran FileReadTool" {
+		t.Errorf("deep-worker should execute lowercase permitted filereadtool: %+v", result)
+	}
+	if result := filtered.Execute("fileedittool", nil); !result.IsError {
+		t.Errorf("deep-worker should reject fileedittool: %+v", result)
 	}
 }
