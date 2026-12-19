@@ -68,13 +68,14 @@ func (p *BridgePermissionPrompter) HandleResponse(msgID string, payload json.Raw
 func (p *BridgePermissionPrompter) Prompt(toolName string, operation string) (bool, error) {
 	msgID := generateID()
 
-	payload, err := json.Marshal(permissionPayload{
+	msg, err := marshalMessage(MsgToolPermission, msgID, permissionPayload{
 		ToolName:  toolName,
 		Operation: operation,
-	})
+	}, "bridge permission")
 	if err != nil {
-		return false, fmt.Errorf("bridge permission: marshal payload: %w", err)
+		return false, err
 	}
+	msg.SessionID = p.sessionID
 
 	// Register a channel for the response before sending.
 	ch := make(chan permissionResponse, 1)
@@ -83,12 +84,6 @@ func (p *BridgePermissionPrompter) Prompt(toolName string, operation string) (bo
 	p.mu.Unlock()
 
 	// Send the permission request to the IDE.
-	msg := Message{
-		Type:      MsgToolPermission,
-		ID:        msgID,
-		SessionID: p.sessionID,
-		Payload:   payload,
-	}
 	if err := p.bridge.Send(p.sessionID, msg); err != nil {
 		p.mu.Lock()
 		delete(p.pending, msgID)
