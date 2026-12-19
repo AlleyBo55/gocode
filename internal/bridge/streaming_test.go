@@ -159,3 +159,29 @@ func TestPermissionPromptApprovedRoundTrip(t *testing.T) {
 		t.Errorf("pending after response = %d, want 0", len(prompter.pending))
 	}
 }
+
+// TestHandshakeAndErrorFramesPinExactPayloads pins the two frames that used
+// to hand-roll their envelope: exact type, session and payload bytes through
+// the shared marshalMessage path.
+func TestHandshakeAndErrorFramesPinExactPayloads(t *testing.T) {
+	hs, err := handshakeMessage("sess-1")
+	if err != nil {
+		t.Fatalf("handshakeMessage: %v", err)
+	}
+	if hs.Type != MsgStatus || hs.ID == "" || hs.SessionID != "sess-1" {
+		t.Fatalf("handshake envelope = %+v", hs)
+	}
+	if want := `{"client_type":"","session_id":"sess-1","protocol_version":"` + ProtocolVersion + `"}`; string(hs.Payload) != want {
+		t.Fatalf("handshake payload = %s, want %s", hs.Payload, want)
+	}
+	em, err := invalidFormatMessage("sess-1")
+	if err != nil {
+		t.Fatalf("invalidFormatMessage: %v", err)
+	}
+	if em.Type != MsgError || em.ID == "" || em.SessionID != "sess-1" {
+		t.Fatalf("error envelope = %+v", em)
+	}
+	if want := `{"error":"invalid message format"}`; string(em.Payload) != want {
+		t.Fatalf("error payload = %s, want %s", em.Payload, want)
+	}
+}
