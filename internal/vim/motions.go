@@ -146,24 +146,55 @@ func moveWordEnd(buf []rune, pos, count int) int {
 	return clampCursor(pos, n)
 }
 
-// moveLineStart finds the start of the current line (after previous \n or buffer start).
-func moveLineStart(buf []rune, pos int) int {
+// lineStartIndex returns the index of the first rune of the line containing pos:
+// one past the previous '\n', or 0 at the start of the buffer.
+func lineStartIndex(buf []rune, pos int) int {
 	for pos > 0 && buf[pos-1] != '\n' {
 		pos--
 	}
 	return pos
 }
 
-// moveLineEnd finds the end of the current line (before next \n or buffer end).
-func moveLineEnd(buf []rune, pos int) int {
+// lineEndIndex returns the index of the '\n' ending the line containing pos, or
+// len(buf) when that line is the last one. A pos on a '\n' is its own end.
+func lineEndIndex(buf []rune, pos int) int {
 	n := len(buf)
-	if n == 0 {
-		return 0
+	if pos < 0 {
+		pos = 0
 	}
-	for pos < n-1 && buf[pos+1] != '\n' {
+	for pos < n && buf[pos] != '\n' {
 		pos++
 	}
 	return pos
+}
+
+// columnTarget places a cursor at column col on the line spanning
+// [start, end), clamped to that line's last rune. An empty line
+// (start == end) lands on start itself.
+func columnTarget(start, end, col int) int {
+	target := start + col
+	if target >= end {
+		target = end - 1
+		if target < start {
+			target = start
+		}
+	}
+	return target
+}
+
+// moveLineStart finds the start of the current line (after previous \n or buffer start).
+func moveLineStart(buf []rune, pos int) int {
+	return lineStartIndex(buf, pos)
+}
+
+// moveLineEnd finds the end of the current line (before next \n or buffer end).
+// It scans from pos+1, so a cursor sitting on a '\n' moves to the end of the
+// following line, exactly as the previous hand-rolled scan did.
+func moveLineEnd(buf []rune, pos int) int {
+	if len(buf) == 0 {
+		return 0
+	}
+	return lineEndIndex(buf, pos+1) - 1
 }
 
 // moveDown moves the cursor down count lines in a multi-line buffer.
@@ -172,38 +203,16 @@ func moveDown(buf []rune, pos, count int) int {
 	if n == 0 {
 		return 0
 	}
-	// Find column offset from start of current line
-	col := 0
-	for i := pos - 1; i >= 0 && buf[i] != '\n'; i-- {
-		col++
-	}
+	col := pos - lineStartIndex(buf, pos)
 	cur := pos
 	for i := 0; i < count; i++ {
-		// Find end of current line (next \n or end of buffer)
-		eol := cur
-		for eol < n && buf[eol] != '\n' {
-			eol++
-		}
+		eol := lineEndIndex(buf, cur)
 		if eol >= n {
 			// Already on last line, no-op
 			break
 		}
-		// Move past the \n to start of next line
 		nextLineStart := eol + 1
-		// Find end of next line
-		nextLineEnd := nextLineStart
-		for nextLineEnd < n && buf[nextLineEnd] != '\n' {
-			nextLineEnd++
-		}
-		// Place cursor at same column or end of next line
-		target := nextLineStart + col
-		if target >= nextLineEnd {
-			target = nextLineEnd - 1
-			if target < nextLineStart {
-				target = nextLineStart
-			}
-		}
-		cur = target
+		cur = columnTarget(nextLineStart, lineEndIndex(buf, nextLineStart), col)
 	}
 	return clampCursor(cur, n)
 }
@@ -214,38 +223,16 @@ func moveUp(buf []rune, pos, count int) int {
 	if n == 0 {
 		return 0
 	}
-	// Find column offset from start of current line
-	col := 0
-	for i := pos - 1; i >= 0 && buf[i] != '\n'; i-- {
-		col++
-	}
+	col := pos - lineStartIndex(buf, pos)
 	cur := pos
 	for i := 0; i < count; i++ {
-		// Find start of current line
-		lineStart := cur
-		for lineStart > 0 && buf[lineStart-1] != '\n' {
-			lineStart--
-		}
-		if lineStart == 0 {
+		lineStartPos := lineStartIndex(buf, cur)
+		if lineStartPos == 0 {
 			// Already on first line, no-op
 			break
 		}
-		// Move to end of previous line (the \n before lineStart)
-		prevLineEnd := lineStart - 1 // this is the \n character
-		// Find start of previous line
-		prevLineStart := prevLineEnd
-		for prevLineStart > 0 && buf[prevLineStart-1] != '\n' {
-			prevLineStart--
-		}
-		// Place cursor at same column or end of previous line
-		target := prevLineStart + col
-		if target >= prevLineEnd {
-			target = prevLineEnd - 1
-			if target < prevLineStart {
-				target = prevLineStart
-			}
-		}
-		cur = target
+		prevLineEnd := lineStartPos - 1 // this is the \n character
+		cur = columnTarget(lineStartIndex(buf, prevLineEnd), prevLineEnd, col)
 	}
 	return clampCursor(cur, n)
 }
