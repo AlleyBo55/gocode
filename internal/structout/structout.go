@@ -40,8 +40,10 @@ type Writer struct {
 }
 
 // NewWriter creates a Writer, optionally loading a JSON Schema for validation.
-// If schemaPath is empty, no schema validation is performed.
-func NewWriter(schemaPath string) *Writer {
+// If schemaPath is empty, no schema validation is performed. A schemaPath the
+// caller explicitly gave must load: an unreadable or non-object schema is an
+// error, never a silent skip of the validation the caller asked for.
+func NewWriter(schemaPath string) (*Writer, error) {
 	w := &Writer{
 		schemaPath: schemaPath,
 		output: StructuredOutput{
@@ -51,14 +53,19 @@ func NewWriter(schemaPath string) *Writer {
 	}
 	if schemaPath != "" {
 		data, err := os.ReadFile(schemaPath)
-		if err == nil {
-			var s map[string]interface{}
-			if jsonErr := json.Unmarshal(data, &s); jsonErr == nil {
-				w.schema = s
-			}
+		if err != nil {
+			return nil, fmt.Errorf("reading output schema %s: %w", schemaPath, err)
 		}
+		var s map[string]interface{}
+		if err := json.Unmarshal(data, &s); err != nil {
+			return nil, fmt.Errorf("parsing output schema %s: %w", schemaPath, err)
+		}
+		if s == nil {
+			return nil, fmt.Errorf("parsing output schema %s: schema must be a JSON object", schemaPath)
+		}
+		w.schema = s
 	}
-	return w
+	return w, nil
 }
 
 // RecordToolCall adds a tool call entry.

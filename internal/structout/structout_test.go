@@ -8,7 +8,7 @@ import (
 )
 
 func TestRecordToolCall(t *testing.T) {
-	w := NewWriter("")
+	w, _ := NewWriter("")
 
 	w.RecordToolCall("bashtool", map[string]interface{}{"cmd": "ls"}, "file1\nfile2", false)
 	w.RecordToolCall("filewritetool", map[string]interface{}{"path": "main.go"}, "wrote 100 bytes", false)
@@ -35,7 +35,7 @@ func TestRecordToolCall(t *testing.T) {
 }
 
 func TestRecordFileModified_Deduplication(t *testing.T) {
-	w := NewWriter("")
+	w, _ := NewWriter("")
 
 	w.RecordFileModified("main.go")
 	w.RecordFileModified("go.mod")
@@ -56,7 +56,7 @@ func TestRecordFileModified_Deduplication(t *testing.T) {
 }
 
 func TestFinalize_ProducesValidJSON(t *testing.T) {
-	w := NewWriter("")
+	w, _ := NewWriter("")
 
 	w.RecordToolCall("filewritetool", map[string]interface{}{"path": "main.go"}, "wrote 120 bytes", false)
 	w.RecordFileModified("main.go")
@@ -98,7 +98,7 @@ func TestFinalize_ProducesValidJSON(t *testing.T) {
 }
 
 func TestFinalize_AllRequiredFieldsPresent(t *testing.T) {
-	w := NewWriter("")
+	w, _ := NewWriter("")
 
 	data, err := w.Finalize("done", UsageSummary{})
 	if err != nil {
@@ -151,7 +151,7 @@ func TestSchemaValidation_Pass(t *testing.T) {
 	}`
 
 	schemaPath := writeTemp(t, "schema.json", schema)
-	w := NewWriter(schemaPath)
+	w, _ := NewWriter(schemaPath)
 
 	w.RecordToolCall("bashtool", map[string]interface{}{"cmd": "ls"}, "ok", false)
 	w.RecordFileModified("main.go")
@@ -169,7 +169,7 @@ func TestSchemaValidation_Fail_MissingRequired(t *testing.T) {
 	}`
 
 	schemaPath := writeTemp(t, "schema.json", schema)
-	w := NewWriter(schemaPath)
+	w, _ := NewWriter(schemaPath)
 
 	_, err := w.Finalize("done", UsageSummary{})
 	if err == nil {
@@ -187,7 +187,7 @@ func TestSchemaValidation_Fail_WrongType(t *testing.T) {
 	}`
 
 	schemaPath := writeTemp(t, "schema.json", schema)
-	w := NewWriter(schemaPath)
+	w, _ := NewWriter(schemaPath)
 
 	_, err := w.Finalize("done", UsageSummary{})
 	if err == nil {
@@ -196,7 +196,7 @@ func TestSchemaValidation_Fail_WrongType(t *testing.T) {
 }
 
 func TestNewWriter_NoSchema(t *testing.T) {
-	w := NewWriter("")
+	w, _ := NewWriter("")
 	if w.schema != nil {
 		t.Error("expected nil schema when no path provided")
 	}
@@ -206,14 +206,33 @@ func TestNewWriter_NoSchema(t *testing.T) {
 }
 
 func TestNewWriter_InvalidSchemaPath(t *testing.T) {
-	w := NewWriter("/nonexistent/path/schema.json")
-	if w.schema != nil {
-		t.Error("expected nil schema for invalid path")
+	// An explicitly given schema that cannot be read must fail loudly:
+	// silently dropping it would skip the validation the caller asked for
+	// and still exit 0.
+	w, err := NewWriter("/nonexistent/path/schema.json")
+	if err == nil {
+		t.Fatal("expected error for unreadable schema path")
+	}
+	if w != nil {
+		t.Error("expected nil writer for unreadable schema path")
+	}
+}
+
+func TestNewWriter_InvalidSchemaContent(t *testing.T) {
+	for name, content := range map[string]string{
+		"not json":   "not json",
+		"json array": `["result"]`,
+		"json null":  "null",
+	} {
+		schemaPath := writeTemp(t, "schema.json", content)
+		if _, err := NewWriter(schemaPath); err == nil {
+			t.Errorf("%s: expected error, got a writer that would skip validation", name)
+		}
 	}
 }
 
 func TestValidateAgainstSchema_NoSchema(t *testing.T) {
-	w := NewWriter("")
+	w, _ := NewWriter("")
 	err := w.ValidateAgainstSchema([]byte(`{"result": "ok"}`))
 	if err != nil {
 		t.Errorf("expected no error with no schema, got: %v", err)
@@ -223,7 +242,7 @@ func TestValidateAgainstSchema_NoSchema(t *testing.T) {
 func TestValidateAgainstSchema_InvalidJSON(t *testing.T) {
 	schema := `{"type": "object", "required": ["result"]}`
 	schemaPath := writeTemp(t, "schema.json", schema)
-	w := NewWriter(schemaPath)
+	w, _ := NewWriter(schemaPath)
 
 	err := w.ValidateAgainstSchema([]byte(`not json`))
 	if err == nil {
