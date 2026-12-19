@@ -292,3 +292,58 @@ func TestSequentialIDs(t *testing.T) {
 		_ = mgr.Stop(task.ID)
 	}
 }
+
+// TestLookupFamilyExactErrorsAndUpdate pins the shared lookup behind Get,
+// Stop, Output and Update: every one reports the identical not-found error
+// (and nil results where applicable), Update rewrites the description, and
+// stopping a non-running task keeps its exact error.
+func TestLookupFamilyExactErrorsAndUpdate(t *testing.T) {
+	mgr := NewTaskManager()
+	const want = "task not found: nope"
+	if task, err := mgr.Get("nope"); task != nil || err == nil || err.Error() != want {
+		t.Errorf("Get(nope) = %v, %v; want nil, %q", task, err, want)
+	}
+	if err := mgr.Stop("nope"); err == nil || err.Error() != want {
+		t.Errorf("Stop(nope) = %v; want %q", err, want)
+	}
+	if lines, err := mgr.Output("nope"); lines != nil || err == nil || err.Error() != want {
+		t.Errorf("Output(nope) = %v, %v; want nil, %q", lines, err, want)
+	}
+	if err := mgr.Update("nope", "desc"); err == nil || err.Error() != want {
+		t.Errorf("Update(nope) = %v; want %q", err, want)
+	}
+
+	task, err := mgr.Create("before", func(ctx context.Context, out *OutputBuffer) error {
+		out.Append("hello")
+		<-ctx.Done()
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if err := mgr.Update(task.ID, "after"); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	got, err := mgr.Get(task.ID)
+	if err != nil || got != task || got.Description != "after" {
+		t.Errorf("Get after Update = %+v, %v; want same task, description after", got, err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		lines, err := mgr.Output(task.ID)
+		if err == nil && len(lines) == 1 && lines[0] == "hello" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("Output = %v, %v; want [hello]", lines, err)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err := mgr.Stop(task.ID); err != nil {
+		t.Fatalf("Stop: %v", err)
+	}
+	const wantStopped = "task task-1 is not running (state: stopped)"
+	if err := mgr.Stop(task.ID); err == nil || err.Error() != wantStopped {
+		t.Errorf("second Stop = %v; want %q", err, wantStopped)
+	}
+}
