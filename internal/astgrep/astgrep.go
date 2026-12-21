@@ -77,31 +77,50 @@ func (e *Engine) Search(pattern string, dir string, lang string) ([]Match, error
 	return parseJSON(stdout.Bytes())
 }
 
-// Replace runs `ast-grep run --pattern <pattern> --rewrite <replacement> <dir>`
-// and returns the matches that were rewritten. If lang is non-empty it is
+// Replace rewrites every match of pattern to replacement under dir and
+// returns the matches that were rewritten. If lang is non-empty it is
 // passed via --lang.
+//
+// ast-grep needs two passes for this: a bare --rewrite only prints a
+// human-readable preview diff and changes nothing, --json reports matches
+// without applying them, and --update-all applies without reporting them
+// (--json and --update-all together silently skip the apply). So preview
+// with --json first to collect the matches, then apply with --update-all.
 func (e *Engine) Replace(pattern string, replacement string, dir string, lang string) ([]Match, error) {
 	if err := e.ensureBinary(); err != nil {
 		return nil, err
 	}
 
-	args := []string{"run", "--pattern", pattern, "--rewrite", replacement, dir}
-	if lang != "" {
-		args = append(args, "--lang", lang)
-	}
-
-	cmd := exec.Command(e.binPath, args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	if err := cmd.Run(); err != nil {
-		if stdout.Len() == 0 {
+	run := func(mode string) ([]byte, error) {
+		args := []string{"run", "--pattern", pattern, "--rewrite", replacement, mode, dir}
+		if lang != "" {
+			args = append(args, "--lang", lang)
+		}
+		cmd := exec.Command(e.binPath, args...)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout = &stdout
+		cmd.Stderr = &stderr
+		if err := cmd.Run(); err != nil && stdout.Len() == 0 {
 			return nil, fmt.Errorf("ast-grep replace failed: %s", stderr.String())
 		}
+		return stdout.Bytes(), nil
 	}
 
-	return parseJSON(stdout.Bytes())
+	preview, err := run("--json")
+	if err != nil {
+		return nil, err
+	}
+	matches, err := parseJSON(preview)
+	if err != nil {
+		return nil, err
+	}
+	if len(matches) == 0 {
+		return matches, nil
+	}
+	if _, err := run("--update-all"); err != nil {
+		return nil, err
+	}
+	return matches, nil
 }
 
 // parseJSON decodes the ast-grep JSON array output into []Match.
