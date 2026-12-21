@@ -877,14 +877,22 @@ func (r *REPL) handleGoalCommand(input string) {
 	}
 
 	// Otherwise set a new objective. Optional "--budget N" caps tokens.
+	// A malformed budget is an error, never a silent unlimited goal: the
+	// budget is the user's spend cap, so a typo must not drop it.
 	budget := 0
 	objective := arg
-	if i := strings.Index(arg, "--budget "); i >= 0 {
+	if i := strings.Index(arg, "--budget"); i >= 0 {
 		objective = strings.TrimSpace(arg[:i])
-		rest := strings.TrimSpace(arg[i+len("--budget "):])
-		if n, err := strconv.Atoi(strings.Fields(rest + " ")[0]); err == nil {
-			budget = n
+		fields := strings.Fields(strings.TrimSpace(arg[i+len("--budget"):]))
+		n, err := 0, error(nil)
+		if len(fields) == 1 {
+			n, err = strconv.Atoi(fields[0])
 		}
+		if len(fields) != 1 || err != nil || n <= 0 {
+			fmt.Fprintln(r.writer, "Error: invalid --budget (usage: /goal <objective> [--budget <positive tokens>])")
+			return
+		}
+		budget = n
 	}
 	if err := r.goalTracker.Set(objective, budget); err != nil {
 		fmt.Fprintf(r.writer, "Error: %v\n", err)
