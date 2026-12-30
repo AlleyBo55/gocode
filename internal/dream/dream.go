@@ -23,6 +23,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
+	"github.com/AlleyBo55/gocode/internal/apitypes"
 )
 
 // DefaultTimeout is the max duration for a dream cycle.
@@ -214,7 +215,7 @@ func (d *Dreamer) Dream(ctx context.Context) (string, error) {
 
 	var parts []string
 	for _, block := range resp.Content {
-		if block.Kind == "text" && block.Text != "" {
+		if block.Kind == apitypes.BlockText && block.Text != "" {
 			parts = append(parts, block.Text)
 		}
 	}

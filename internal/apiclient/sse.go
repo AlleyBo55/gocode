@@ -106,7 +106,7 @@ func parseFrame(frame *string) (*apitypes.StreamEvent, error) {
 	}
 
 	// Discard ping events
-	if eventName == "ping" {
+	if eventName == apitypes.EventPing {
 		return nil, nil
 	}
 
@@ -130,7 +130,7 @@ func parseFrame(frame *string) (*apitypes.StreamEvent, error) {
 	if err := json.Unmarshal([]byte(payload), &event); err != nil {
 		return nil, &apitypes.ApiError{Kind: apitypes.ErrInvalidSseFrame, Message: err.Error()}
 	}
-	if event.Kind == "error" {
+	if event.Kind == apitypes.EventError {
 		// Anthropic reports mid-stream failures (overloaded_error, api_error) as
 		// an "error" frame whose payload is not a content block. Reshape it into
 		// the error event the REPL renders, otherwise it is forwarded with no
@@ -159,8 +159,8 @@ func parseFrame(frame *string) (*apitypes.StreamEvent, error) {
 // on this one shape so the consumer check in repl.go stays a single condition.
 func errorEvent(text string) apitypes.StreamEvent {
 	return apitypes.StreamEvent{
-		Kind:       "error",
-		BlockDelta: &apitypes.ContentBlockDelta{Kind: "text_delta", Text: text},
+		Kind:       apitypes.EventError,
+		BlockDelta: &apitypes.ContentBlockDelta{Kind: apitypes.DeltaText, Text: text},
 	}
 }
 

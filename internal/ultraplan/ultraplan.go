@@ -155,7 +155,7 @@ func extractText(resp *apitypes.MessageResponse) string {
 	}
 	var parts []string
 	for _, block := range resp.Content {
-		if block.Kind == "text" && block.Text != "" {
+		if block.Kind == apitypes.BlockText && block.Text != "" {
 			parts = append(parts, block.Text)
 		}
 	}
