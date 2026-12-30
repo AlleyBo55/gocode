@@ -1152,6 +1152,9 @@ once per model. Pass --refresh to probe again.`,
 			verbose, _ := cmd.Flags().GetBool("verbose")
 			outputFormat, _ := cmd.Flags().GetString("output-format")
 			outputSchema, _ := cmd.Flags().GetString("output-schema")
+			if outputSchema != "" && outputFormat != "json" {
+				return fmt.Errorf("--output-schema requires --output-format json")
+			}
 
 			model = defaultToLocalModel(cmd, model)
 			provider, resolvedModel, err := apiclient.ResolveProvider(model, apiKey)
@@ -1238,7 +1241,10 @@ once per model. Pass --refresh to probe again.`,
 
 			// Structured output mode: collect tool calls and output JSON
 			if outputFormat == "json" {
-				writer := structout.NewWriter(outputSchema)
+				writer, writerErr := structout.NewWriter(outputSchema)
+				if writerErr != nil {
+					return writerErr
+				}
 				cb := structout.NewToolCallbackWrapper(writer)
 				rt.SetToolCb(cb)
 
