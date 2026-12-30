@@ -1,6 +1,9 @@
 package apitypes
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // ApiError kind constants  ApiError enum.
 const (
@@ -119,7 +122,7 @@ func NewApiError(status int, errorType, message, body string) *ApiError {
 		ErrorType: errorType,
 		Message:   message,
 		Body:      body,
-		Retryable: isRetryableStatus(status),
+		Retryable: IsRetryableStatus(status),
 	}
 }
 
@@ -137,18 +140,76 @@ func WrapIo(err error) *ApiError { return &ApiError{Kind: ErrIo, Wrapped: err} }
 // WrapJson wraps a JSON error.
 func WrapJson(err error) *ApiError { return &ApiError{Kind: ErrJson, Wrapped: err} }
 
-// isRetryableStatus returns true for HTTP status codes that should trigger retry.
-func isRetryableStatus(status int) bool {
-	switch status {
-	case 408, 409, 429, 500, 502, 503, 504:
-		return true
-	default:
-		return false
-	}
+// statusRetryRule classifies one HTTP status for the two retry tiers. The
+// tiers are deliberately different, and this table is the one place that
+// says how: providerRetry statuses are retried inside a provider against
+// the same model, while transient statuses are the narrower set that also
+// justifies switching models (fallback) or a session-level transient
+// recovery. 408/409 are provider-retry only: a timeout or conflict is
+// worth another attempt, not a different model.
+type statusRetryRule struct {
+	status        int
+	providerRetry bool
+	transient     bool
 }
 
-// IsRetryableStatus is the exported version for use by providers.
-func IsRetryableStatus(status int) bool { return isRetryableStatus(status) }
+var statusRetryRules = []statusRetryRule{
+	{408, true, false},
+	{409, true, false},
+	{429, true, true},
+	{500, true, true},
+	{502, true, true},
+	{503, true, true},
+	{504, true, true},
+}
+
+func statusRetryRuleFor(status int) (statusRetryRule, bool) {
+	for _, rule := range statusRetryRules {
+		if rule.status == status {
+			return rule, true
+		}
+	}
+	return statusRetryRule{}, false
+}
+
+// IsRetryableStatus returns true for HTTP status codes a provider should
+// retry against the same model.
+func IsRetryableStatus(status int) bool {
+	rule, ok := statusRetryRuleFor(status)
+	return ok && rule.providerRetry
+}
+
+// IsTransientStatus returns true for the narrower set of HTTP status codes
+// that count as a transient API failure beyond one provider: model
+// fallback and session recovery both key off this tier.
+func IsTransientStatus(status int) bool {
+	rule, ok := statusRetryRuleFor(status)
+	return ok && rule.transient
+}
+
+// contextWindowMarkers are the substrings providers use to signal a
+// context-window-exceeded error. Anthropic puts "context_window_exceeded"
+// in the error type; OpenAI-compatible APIs keep the type generic
+// ("invalid_request_error") and put "context_length_exceeded" in the code.
+var contextWindowMarkers = []string{
+	"context_length_exceeded",
+	"context_window",
+}
+
+// IsContextWindowExceeded reports whether this error signals that the
+// request exceeded the model's context window, checking both the error
+// type and the provider code, case-insensitively.
+func (e *ApiError) IsContextWindowExceeded() bool {
+	for _, s := range []string{e.ErrorType, e.Code} {
+		lower := strings.ToLower(s)
+		for _, marker := range contextWindowMarkers {
+			if strings.Contains(lower, marker) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 func joinOr(ss []string) string {
 	if len(ss) == 0 {

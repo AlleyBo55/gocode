@@ -3,7 +3,6 @@ package apiclient
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
 )
@@ -114,26 +113,9 @@ func isFallbackRetryable(err error) bool {
 		}
 	}
 
-	// Check retryable HTTP status codes.
-	switch apiErr.Status {
-	case 429, 500, 502, 503, 504:
-		return true
-	}
-
-	// Check for context-window-exceeded. Anthropic signals it in the error
-	// type; OpenAI-compatible APIs keep the type generic and put it in code.
-	if isContextWindowExceeded(apiErr.ErrorType) || isContextWindowExceeded(apiErr.Code) {
-		return true
-	}
-
-	return false
-}
-
-// isContextWindowExceeded checks if the error type string indicates a context
-// window exceeded condition.
-func isContextWindowExceeded(errorType string) bool {
-	lower := strings.ToLower(errorType)
-	return lower == "context_window_exceeded" ||
-		strings.Contains(lower, "context_length_exceeded") ||
-		strings.Contains(lower, "context_window")
+	// Transient statuses (429, 500, 502, 503, 504) and
+	// context-window-exceeded errors fall through to the next model; the
+	// classification itself lives in apitypes, shared with provider retry
+	// and session recovery.
+	return apitypes.IsTransientStatus(apiErr.Status) || apiErr.IsContextWindowExceeded()
 }

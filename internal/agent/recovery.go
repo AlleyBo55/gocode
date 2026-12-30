@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/AlleyBo55/gocode/internal/apitypes"
@@ -165,21 +164,21 @@ func (m *SessionRecoveryManager) recoverCorruptedSession(ctx context.Context, te
 	return resp, nil
 }
 
-// isContextWindowError checks if the error indicates context window exhaustion.
+// isContextWindowError checks if the error indicates context window
+// exhaustion. The marker matching is apitypes' shared classification, so
+// the OpenAI-compatible shape (generic type, "context_length_exceeded" in
+// the code) compacts and retries here just as it falls back in the
+// provider chain, instead of only Anthropic's type spelling matching.
 func isContextWindowError(apiErr *apitypes.ApiError) bool {
-	return apiErr.Kind == apitypes.ErrApi && strings.Contains(apiErr.ErrorType, "context_window")
+	return apiErr.Kind == apitypes.ErrApi && apiErr.IsContextWindowExceeded()
 }
 
-// isTransientError checks if the error is a transient API failure.
+// isTransientError checks if the error is a transient API failure: a
+// transport error, or an API error whose status is in apitypes' transient
+// tier (the same tier model fallback uses).
 func isTransientError(apiErr *apitypes.ApiError) bool {
 	if apiErr.Kind == apitypes.ErrHttp {
 		return true
 	}
-	if apiErr.Kind == apitypes.ErrApi {
-		switch apiErr.Status {
-		case 429, 500, 502, 503, 504:
-			return true
-		}
-	}
-	return false
+	return apiErr.Kind == apitypes.ErrApi && apitypes.IsTransientStatus(apiErr.Status)
 }
