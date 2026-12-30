@@ -215,3 +215,31 @@ func TestDetectBranch(t *testing.T) {
 		t.Logf("Branch = %q (not main/master, but that's ok for some git configs)", ctx.Branch)
 	}
 }
+
+func TestDetectFromSubdirectory(t *testing.T) {
+	dir := initGitRepo(t)
+	sub := filepath.Join(dir, "a", "b")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	origDir, _ := os.Getwd()
+	defer os.Chdir(origDir)
+	if err := os.Chdir(sub); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, err := Detect()
+	if err != nil {
+		t.Fatalf("Detect() error: %v", err)
+	}
+	wantRoot, _ := filepath.EvalSymlinks(dir)
+	if ctx.RepoRoot != wantRoot {
+		t.Errorf("RepoRoot = %q, want %q", ctx.RepoRoot, wantRoot)
+	}
+	if ctx.WorktreeRoot != wantRoot {
+		t.Errorf("WorktreeRoot = %q, want %q", ctx.WorktreeRoot, wantRoot)
+	}
+	if ctx.IsWorktree {
+		t.Error("expected IsWorktree=false in main repo subdirectory")
+	}
+}

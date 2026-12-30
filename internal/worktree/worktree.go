@@ -46,12 +46,22 @@ func Detect() (*Context, error) {
 		return nil, fmt.Errorf("detecting worktree common dir: %w", err)
 	}
 
-	// Resolve to absolute paths for reliable comparison.
+	// Resolve to absolute paths for reliable comparison. A relative
+	// --git-common-dir is relative to the current directory (git prints
+	// e.g. "../../.git" from a subdirectory), not to the toplevel.
 	toplevel, _ = filepath.Abs(toplevel)
 	if !filepath.IsAbs(commonDir) {
-		commonDir = filepath.Join(toplevel, commonDir)
+		if cwd, err := os.Getwd(); err == nil {
+			commonDir = filepath.Join(cwd, commonDir)
+		}
 	}
 	commonDir, _ = filepath.Abs(commonDir)
+	if resolved, err := filepath.EvalSymlinks(toplevel); err == nil {
+		toplevel = resolved
+	}
+	if resolved, err := filepath.EvalSymlinks(commonDir); err == nil {
+		commonDir = resolved
+	}
 
 	// The main repo root is the parent of the common .git directory.
 	repoRoot := filepath.Dir(commonDir)
