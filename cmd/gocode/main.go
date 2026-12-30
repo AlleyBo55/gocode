@@ -571,80 +571,24 @@ so. With nothing set up at all, it prints three ways to get started.`,
 		},
 	})
 
-	// 16. remote-mode
-	rootCmd.AddCommand(&cobra.Command{
-		Use:   "remote-mode [target]",
-		Short: "Remote mode",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			report, err := modes.RemoteMode(args[0])
-			if err != nil {
-				return err
-			}
-			fmt.Println(report.AsText())
-			return nil
-		},
-	})
-
-	// 17. ssh-mode
-	rootCmd.AddCommand(&cobra.Command{
-		Use:   "ssh-mode [target]",
-		Short: "SSH mode",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			report, err := modes.SSHMode(args[0])
-			if err != nil {
-				return err
-			}
-			fmt.Println(report.AsText())
-			return nil
-		},
-	})
-
-	// 18. teleport-mode
-	rootCmd.AddCommand(&cobra.Command{
-		Use:   "teleport-mode [target]",
-		Short: "Teleport mode",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			report, err := modes.TeleportMode(args[0])
-			if err != nil {
-				return err
-			}
-			fmt.Println(report.AsText())
-			return nil
-		},
-	})
-
-	// 19. direct-connect
-	rootCmd.AddCommand(&cobra.Command{
-		Use:   "direct-connect [target]",
-		Short: "Direct connect",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			report, err := modes.DirectConnect(args[0])
-			if err != nil {
-				return err
-			}
-			fmt.Println(report.AsText())
-			return nil
-		},
-	})
-
-	// 20. deep-link
-	rootCmd.AddCommand(&cobra.Command{
-		Use:   "deep-link [target]",
-		Short: "Deep link",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			report, err := modes.DeepLink(args[0])
-			if err != nil {
-				return err
-			}
-			fmt.Println(report.AsText())
-			return nil
-		},
-	})
+	// 16-20. Connection modes (remote/ssh/teleport/direct-connect/deep-link),
+	// registered from the single mode table in internal/modes.
+	for _, mc := range modes.Commands() {
+		mc := mc
+		rootCmd.AddCommand(&cobra.Command{
+			Use:   mc.Use,
+			Short: mc.Short,
+			Args:  cobra.ExactArgs(1),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				text, err := mc.Run(args[0])
+				if err != nil {
+					return err
+				}
+				fmt.Println(text)
+				return nil
+			},
+		})
+	}
 
 	// 22. chat — interactive REPL agent mode
 	chatCmd := &cobra.Command{
