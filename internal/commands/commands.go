@@ -32,8 +32,7 @@ type CommandLookup interface {
 
 // CommandRegistry implements CommandLookup by loading commands from JSON.
 type CommandRegistry struct {
-	commands []models.PortingModule
-	index    map[string]*models.PortingModule
+	index models.ModuleIndex
 }
 
 // commandJSON matches the JSON shape in commands.json.
@@ -51,7 +50,6 @@ func NewCommandRegistry(jsonData []byte) (*CommandRegistry, error) {
 	}
 
 	cmds := make([]models.PortingModule, len(raw))
-	idx := make(map[string]*models.PortingModule, len(raw))
 
 	for i, r := range raw {
 		cmds[i] = models.PortingModule{
@@ -60,50 +58,22 @@ func NewCommandRegistry(jsonData []byte) (*CommandRegistry, error) {
 			SourceHint:     r.SourceHint,
 			Status:         "mirrored",
 		}
-		idx[strings.ToLower(cmds[i].Name)] = &cmds[i]
 	}
 
 	return &CommandRegistry{
-		commands: cmds,
-		index:    idx,
+		index: models.NewModuleIndex(cmds),
 	}, nil
 }
 
 // GetCommand returns the command matching name (case-insensitive), or ErrCommandNotFound.
 func (cr *CommandRegistry) GetCommand(name string) (*models.PortingModule, error) {
-	cmd, ok := cr.index[strings.ToLower(name)]
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrCommandNotFound, name)
-	}
-	return cmd, nil
+	return cr.index.Get(name, ErrCommandNotFound)
 }
 
 // FindCommands returns commands whose name or source_hint contain query (case-insensitive),
 // limited to at most limit results. If limit <= 0, all matches are returned.
 func (cr *CommandRegistry) FindCommands(query string, limit int) []models.PortingModule {
-	if query == "" {
-		if limit > 0 && limit < len(cr.commands) {
-			result := make([]models.PortingModule, limit)
-			copy(result, cr.commands[:limit])
-			return result
-		}
-		result := make([]models.PortingModule, len(cr.commands))
-		copy(result, cr.commands)
-		return result
-	}
-
-	q := strings.ToLower(query)
-	var results []models.PortingModule
-	for _, cmd := range cr.commands {
-		if limit > 0 && len(results) >= limit {
-			break
-		}
-		if strings.Contains(strings.ToLower(cmd.Name), q) ||
-			strings.Contains(strings.ToLower(cmd.SourceHint), q) {
-			results = append(results, cmd)
-		}
-	}
-	return results
+	return cr.index.Find(query, limit)
 }
 
 // GetCommands returns commands filtered by source_hint category.
@@ -112,7 +82,7 @@ func (cr *CommandRegistry) FindCommands(query string, limit int) []models.Portin
 // If both are false, only built-in commands (no plugin/skill hint) are returned.
 func (cr *CommandRegistry) GetCommands(includePlugins, includeSkills bool) []models.PortingModule {
 	var results []models.PortingModule
-	for _, cmd := range cr.commands {
+	for _, cmd := range cr.index.Modules() {
 		hint := strings.ToLower(cmd.SourceHint)
 		isPlugin := strings.Contains(hint, "plugin")
 		isSkill := strings.Contains(hint, "skill")
@@ -136,7 +106,7 @@ func (cr *CommandRegistry) GetCommands(includePlugins, includeSkills bool) []mod
 // BuiltInCommandNames returns the names of commands that are not plugins or skills.
 func (cr *CommandRegistry) BuiltInCommandNames() []string {
 	var names []string
-	for _, cmd := range cr.commands {
+	for _, cmd := range cr.index.Modules() {
 		hint := strings.ToLower(cmd.SourceHint)
 		if !strings.Contains(hint, "plugin") && !strings.Contains(hint, "skill") {
 			names = append(names, cmd.Name)
@@ -170,17 +140,5 @@ func (cr *CommandRegistry) ExecuteCommand(name, prompt string) CommandExecution 
 // If query is non-empty, only matching commands are shown.
 // limit controls the max number of entries (0 = unlimited).
 func (cr *CommandRegistry) RenderIndex(limit int, query string) string {
-	cmds := cr.FindCommands(query, limit)
-
-	var sb strings.Builder
-	sb.WriteString("# Command Index\n\n")
-	if len(cmds) == 0 {
-		sb.WriteString("No commands found.\n")
-		return sb.String()
-	}
-
-	for _, cmd := range cmds {
-		sb.WriteString(fmt.Sprintf("- **%s** — %s (source: %s)\n", cmd.Name, cmd.Responsibility, cmd.SourceHint))
-	}
-	return sb.String()
+	return cr.index.RenderIndex("# Command Index\n\n", "No commands found.\n", limit, query)
 }
