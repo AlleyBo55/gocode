@@ -16,12 +16,45 @@ type Notebook struct {
 	Cells       []Cell                 `json:"cells"`
 }
 
-// Cell represents a single notebook cell.
+// Cell represents a single notebook cell. ID and ExecutionCount are
+// carried through edits: Jupyter writes both on code cells (id on every
+// cell since nbformat 4.5), and dropping them on rewrite loses the
+// cell identity and run order the file recorded.
 type Cell struct {
-	CellType string                 `json:"cell_type"`
-	Source   []string               `json:"source"`
-	Metadata map[string]interface{} `json:"metadata,omitempty"`
-	Outputs  []interface{}          `json:"outputs,omitempty"`
+	CellType       string                 `json:"cell_type"`
+	ID             string                 `json:"id,omitempty"`
+	ExecutionCount *int                   `json:"execution_count,omitempty"`
+	Source         []string               `json:"source"`
+	Metadata       map[string]interface{} `json:"metadata,omitempty"`
+	Outputs        []interface{}          `json:"outputs,omitempty"`
+}
+
+// UnmarshalJSON accepts both nbformat source shapes: an array of lines
+// and a single string (Jupyter and nbconvert emit either).
+func (c *Cell) UnmarshalJSON(data []byte) error {
+	type cellAlias Cell
+	aux := struct {
+		*cellAlias
+		Source json.RawMessage `json:"source"`
+	}{cellAlias: (*cellAlias)(c)}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if len(aux.Source) == 0 || string(aux.Source) == "null" {
+		c.Source = nil
+		return nil
+	}
+	var lines []string
+	if err := json.Unmarshal(aux.Source, &lines); err == nil {
+		c.Source = lines
+		return nil
+	}
+	var single string
+	if err := json.Unmarshal(aux.Source, &single); err != nil {
+		return fmt.Errorf("parsing cell source: %w", err)
+	}
+	c.Source = splitSource(single)
+	return nil
 }
 
 // ParseNotebook reads and parses a .ipynb file.
