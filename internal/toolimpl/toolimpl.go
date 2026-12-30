@@ -394,6 +394,12 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 	if basePath == "" {
 		basePath = "."
 	}
+	// A malformed pattern is a caller error, not an empty result: without
+	// this check the walk swallows ErrBadPattern per file and reports
+	// "No files matched" for a pattern that could never match anything.
+	if err := validateGlobPattern(pattern); err != nil {
+		return ToolResult{Success: false, Error: fmt.Sprintf("invalid pattern %q: %v", pattern, err)}
+	}
 
 	var matches []string
 	err := filepath.WalkDir(basePath, func(path string, d fs.DirEntry, err error) error {
@@ -443,6 +449,21 @@ func (t *GlobTool) Execute(params map[string]interface{}) ToolResult {
 // includes a slash, including the documented "**/*.go" and "src/**/*.ts",
 // is matched against the slash-separated path relative to the search root.
 // "**" matches zero or more directories.
+// validateGlobPattern reports whether every slash-separated segment of a
+// GlobTool pattern is a well-formed filepath.Match pattern ("**" segments
+// are the doublestar wildcard and always well-formed).
+func validateGlobPattern(pattern string) error {
+	for _, segment := range strings.Split(filepath.ToSlash(pattern), "/") {
+		if segment == "**" {
+			continue
+		}
+		if _, err := filepath.Match(segment, ""); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func matchGlob(pattern, rel, name string) (bool, error) {
 	pattern = filepath.ToSlash(pattern)
 	if !strings.Contains(pattern, "/") {
@@ -501,6 +522,11 @@ func (t *GrepTool) Execute(params map[string]interface{}) ToolResult {
 	}
 
 	include, _ := params["include"].(string)
+	if include != "" {
+		if _, err := filepath.Match(include, ""); err != nil {
+			return ToolResult{Success: false, Error: fmt.Sprintf("invalid include pattern %q: %v", include, err)}
+		}
+	}
 	patternLower := strings.ToLower(pattern)
 
 	var results []string
