@@ -192,6 +192,38 @@ func (u Usage) TotalTokens() int {
 	return u.InputTokens + u.OutputTokens
 }
 
+// Add accumulates another usage report into u, counter by counter. This is
+// the one place the field list is spelled out for accumulation, so a new
+// counter cannot be added to the struct and silently missed by a caller
+// that hand-writes the additions.
+func (u *Usage) Add(other Usage) {
+	u.InputTokens += other.InputTokens
+	u.CacheCreationInputTokens += other.CacheCreationInputTokens
+	u.CacheReadInputTokens += other.CacheReadInputTokens
+	u.OutputTokens += other.OutputTokens
+}
+
+// Merged layers a message_delta usage over the message_start usage. Every
+// counter the delta reports is a cumulative total for the turn, so a
+// non-zero delta value replaces the base; a zero one means "not reported
+// here" and the base is kept. Anthropic sends input tokens only in
+// message_start and output tokens in both; OpenAI-compatible streams send
+// everything in the final delta.
+func (u Usage) Merged(delta Usage) Usage {
+	pick := func(base, d int) int {
+		if d != 0 {
+			return d
+		}
+		return base
+	}
+	return Usage{
+		InputTokens:              pick(u.InputTokens, delta.InputTokens),
+		CacheCreationInputTokens: pick(u.CacheCreationInputTokens, delta.CacheCreationInputTokens),
+		CacheReadInputTokens:     pick(u.CacheReadInputTokens, delta.CacheReadInputTokens),
+		OutputTokens:             pick(u.OutputTokens, delta.OutputTokens),
+	}
+}
+
 // --- Streaming Types ---
 
 // StreamEvent  StreamEvent enum.

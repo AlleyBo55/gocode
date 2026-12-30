@@ -313,12 +313,12 @@ func TestSendLoopStopsAtMaxIterations(t *testing.T) {
 
 func TestMergeUsageKeepsBaseWhereDeltaIsSilent(t *testing.T) {
 	base := apitypes.Usage{InputTokens: 25, OutputTokens: 1, CacheReadInputTokens: 7}
-	got := mergeUsage(base, apitypes.Usage{OutputTokens: 15})
+	got := base.Merged(apitypes.Usage{OutputTokens: 15})
 	want := apitypes.Usage{InputTokens: 25, OutputTokens: 15, CacheReadInputTokens: 7}
 	if got != want {
 		t.Errorf("anthropic-style merge = %+v, want %+v", got, want)
 	}
-	got = mergeUsage(apitypes.Usage{}, apitypes.Usage{InputTokens: 12, OutputTokens: 4})
+	got = apitypes.Usage{}.Merged(apitypes.Usage{InputTokens: 12, OutputTokens: 4})
 	if got != (apitypes.Usage{InputTokens: 12, OutputTokens: 4}) {
 		t.Errorf("openai-style merge = %+v", got)
 	}

@@ -15,11 +15,10 @@ import (
 // same counters split by the model that actually served each turn, which
 // under a fallback chain is not always the model the user asked for.
 type UsageTracker struct {
-	InputTokens              int
-	CacheCreationInputTokens int
-	CacheReadInputTokens     int
-	OutputTokens             int
-	Turns                    int
+	// The aggregate counters, embedded so accumulation goes through
+	// apitypes.Usage.Add; the promoted fields keep their original names.
+	apitypes.Usage
+	Turns int
 
 	// PerModel is keyed by served model id. Nil until the first turn.
 	PerModel map[string]*ModelUsage
@@ -44,10 +43,9 @@ func (u *UsageTracker) Add(usage apitypes.Usage) {
 
 // AddForModel accumulates usage from one turn served by model.
 func (u *UsageTracker) AddForModel(model string, usage apitypes.Usage) {
-	u.InputTokens += usage.InputTokens
-	u.CacheCreationInputTokens += usage.CacheCreationInputTokens
-	u.CacheReadInputTokens += usage.CacheReadInputTokens
-	u.OutputTokens += usage.OutputTokens
+	// Qualified: UsageTracker.Add is the model-less entry point above, so
+	// the embedded accumulation must be named explicitly.
+	u.Usage.Add(usage)
 	u.Turns++
 
 	model = strings.TrimSpace(model)
@@ -63,10 +61,7 @@ func (u *UsageTracker) AddForModel(model string, usage apitypes.Usage) {
 		u.PerModel[model] = m
 		u.order = append(u.order, model)
 	}
-	m.Usage.InputTokens += usage.InputTokens
-	m.Usage.CacheCreationInputTokens += usage.CacheCreationInputTokens
-	m.Usage.CacheReadInputTokens += usage.CacheReadInputTokens
-	m.Usage.OutputTokens += usage.OutputTokens
+	m.Usage.Add(usage)
 	m.Turns++
 }
 
