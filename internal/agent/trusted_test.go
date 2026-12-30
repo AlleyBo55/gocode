@@ -217,6 +217,8 @@ func TestIsTrustedCompoundCommands(t *testing.T) {
 		// Substitution runs something the prefix does not describe.
 		{"dollar substitution", git, "git checkout $(cat /tmp/branch)", false},
 		{"backtick substitution", git, "git checkout `cat /tmp/branch`", false},
+		{"input process substitution", git, "git diff <(touch /tmp/pwned)", false},
+		{"output process substitution", git, "git log >(touch /tmp/pwned)", false},
 
 		// Redirection writes somewhere the prefix does not describe.
 		{"redirect to file", []string{"BashTool:go *"}, "go test > out.txt", false},
