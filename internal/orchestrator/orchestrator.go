@@ -11,6 +11,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
 	"github.com/AlleyBo55/gocode/internal/apitypes"
+	"github.com/AlleyBo55/gocode/internal/models"
 	"github.com/AlleyBo55/gocode/internal/swarm"
 )
 
@@ -233,32 +234,26 @@ func (o *Orchestrator) Execute(name string, input map[string]interface{}) apityp
 	}
 }
 
+// delegateSchema is the input schema shared by both delegation tools.
+func delegateSchema() json.RawMessage {
+	return models.ObjectSchema(map[string]models.SchemaProperty{
+		"agent_name": models.StringProperty("Name of the sub-agent to delegate to (coordinator, deep-worker, planner, debugger)"),
+		"task":       models.StringProperty("The task description to send to the sub-agent"),
+	}, "agent_name", "task").Raw()
+}
+
 // ListTools returns the tool definitions for orchestrator delegation.
 func (o *Orchestrator) ListTools() []apitypes.ToolDef {
 	return []apitypes.ToolDef{
 		{
 			Name:        "orchestrator_delegate",
 			Description: "Delegate a task to a named specialist sub-agent and wait for the result.",
-			InputSchema: json.RawMessage(`{
-				"type": "object",
-				"properties": {
-					"agent_name": {"type": "string", "description": "Name of the sub-agent to delegate to (coordinator, deep-worker, planner, debugger)"},
-					"task": {"type": "string", "description": "The task description to send to the sub-agent"}
-				},
-				"required": ["agent_name", "task"]
-			}`),
+			InputSchema: delegateSchema(),
 		},
 		{
 			Name:        "orchestrator_delegate_bg",
 			Description: "Delegate a task to a named specialist sub-agent in the background. Returns immediately with a confirmation.",
-			InputSchema: json.RawMessage(`{
-				"type": "object",
-				"properties": {
-					"agent_name": {"type": "string", "description": "Name of the sub-agent to delegate to (coordinator, deep-worker, planner, debugger)"},
-					"task": {"type": "string", "description": "The task description to send to the sub-agent"}
-				},
-				"required": ["agent_name", "task"]
-			}`),
+			InputSchema: delegateSchema(),
 		},
 	}
 }

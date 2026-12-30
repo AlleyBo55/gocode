@@ -32,28 +32,12 @@ func (t *ScheduleCronTool) ToolDef() models.ToolDefinition {
 	return models.ToolDefinition{
 		Name:        "schedule_cron",
 		Description: "Create, delete, or list scheduled cron jobs. Supports standard 5-field cron expressions.",
-		InputSchema: models.InputSchema{
-			Type: "object",
-			Properties: map[string]models.SchemaProperty{
-				"action": {
-					Type:        "string",
-					Description: `Action to perform: "create", "delete", or "list"`,
-				},
-				"expression": {
-					Type:        "string",
-					Description: "Cron expression (5-field: minute hour day-of-month month day-of-week). Required for create.",
-				},
-				"description": {
-					Type:        "string",
-					Description: "Human-readable description of the scheduled task. Required for create.",
-				},
-				"id": {
-					Type:        "string",
-					Description: "ID of the cron job to delete. Required for delete.",
-				},
-			},
-			Required: []string{"action"},
-		},
+		InputSchema: models.ObjectSchema(map[string]models.SchemaProperty{
+			"action":      models.StringProperty(`Action to perform: "create", "delete", or "list"`),
+			"expression":  models.StringProperty("Cron expression (5-field: minute hour day-of-month month day-of-week). Required for create."),
+			"description": models.StringProperty("Human-readable description of the scheduled task. Required for create."),
+			"id":          models.StringProperty("ID of the cron job to delete. Required for delete."),
+		}, "action"),
 	}
 }
 

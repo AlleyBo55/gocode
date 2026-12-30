@@ -92,10 +92,7 @@ func NewToolRegistry(jsonData []byte) (*ToolRegistry, error) {
 		// Build MCP-compliant ToolDefinition
 		props := make(map[string]models.SchemaProperty, len(r.InputSchema.Properties))
 		for k, v := range r.InputSchema.Properties {
-			props[k] = models.SchemaProperty{
-				Type:        v.Type,
-				Description: v.Description,
-			}
+			props[k] = models.Property(v.Type, v.Description)
 		}
 		desc := r.Description
 		if desc == "" {
@@ -104,11 +101,7 @@ func NewToolRegistry(jsonData []byte) (*ToolRegistry, error) {
 		defs[i] = models.ToolDefinition{
 			Name:        r.Name,
 			Description: desc,
-			InputSchema: models.InputSchema{
-				Type:       r.InputSchema.Type,
-				Properties: props,
-				Required:   r.InputSchema.Required,
-			},
+			InputSchema: models.NewInputSchema(r.InputSchema.Type, props, r.InputSchema.Required),
 		}
 	}
 
