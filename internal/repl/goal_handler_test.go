@@ -66,3 +66,22 @@ func TestGoalCommandEmptyShowsStatus(t *testing.T) {
 		t.Fatalf("empty /goal output: %q", buf.String())
 	}
 }
+
+func TestGoalCommandRejectsMalformedBudget(t *testing.T) {
+	for _, input := range []string{
+		"/goal ship it --budget 10k",
+		"/goal ship it --budget",
+		"/goal ship it --budget 100 extra words",
+		"/goal ship it --budget 0",
+		"/goal ship it --budget -5",
+	} {
+		r, buf := newGoalREPL(t)
+		r.handleGoalCommand(input)
+		if r.goalTracker.Get() != nil {
+			t.Errorf("%q: goal was set (%+v), want rejection", input, r.goalTracker.Get())
+		}
+		if !strings.Contains(buf.String(), "invalid --budget") {
+			t.Errorf("%q: output %q, want an invalid --budget error", input, buf.String())
+		}
+	}
+}
