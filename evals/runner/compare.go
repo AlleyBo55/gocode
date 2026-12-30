@@ -24,6 +24,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/AlleyBo55/gocode/internal/apiclient"
+	"github.com/AlleyBo55/gocode/internal/gitutil"
 )
 
 const sandboxExec = "/usr/bin/sandbox-exec"
@@ -478,8 +479,7 @@ func (a *cliAgent) version() string {
 // would on a real project.
 func gitInit(dir string, env []string) error {
 	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"commit", "-q", "--no-verify", "-m", "fixture"}} {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = dir
+		cmd := gitutil.Command(dir, args...)
 		cmd.Env = append(slices.Clone(env), "GIT_CONFIG_NOSYSTEM=1")
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return fmt.Errorf("git %s: %v: %s", args[0], err, bytes.TrimSpace(out))
