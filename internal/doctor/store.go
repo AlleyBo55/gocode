@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // Store caches one Report per model in a JSON file, by default
@@ -16,7 +18,7 @@ type Store struct {
 // NewStore returns a store at path, or the default location when path is "".
 func NewStore(path string) *Store {
 	if path == "" {
-		path = filepath.Join(".gocode", "capabilities.json")
+		path = projdir.Capabilities()
 	}
 	return &Store{path: path}
 }

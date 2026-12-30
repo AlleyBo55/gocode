@@ -23,6 +23,7 @@ import (
 
 	"github.com/AlleyBo55/gocode/internal/agent"
 	"github.com/AlleyBo55/gocode/internal/apiclient"
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // DefaultTimeout is the max duration for a dream cycle.
@@ -56,9 +57,9 @@ func NewDreamer(router *apiclient.ModelRouter, executor agent.ToolExecutor) *Dre
 	return &Dreamer{
 		router:       router,
 		executor:     executor,
-		memDir:       filepath.Join(".gocode", "memory"),
+		memDir:       projdir.Memory(),
 		sessDir:      ".port_sessions",
-		lockPath:     filepath.Join(".gocode", "dream.lock"),
+		lockPath:     projdir.DreamLock(),
 		idleDuration: DefaultIdleDuration,
 		stopCh:       make(chan struct{}),
 	}

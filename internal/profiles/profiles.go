@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // Profile represents a provider launch profile.
@@ -17,7 +19,7 @@ type Profile struct {
 
 // DefaultProfilePath returns the default profile file path.
 func DefaultProfilePath() string {
-	return filepath.Join(".gocode", "profile.json")
+	return projdir.Profile()
 }
 
 // LoadProfile reads a profile from disk.

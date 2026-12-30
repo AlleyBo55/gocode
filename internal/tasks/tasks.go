@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // Task is a single task item.
@@ -25,7 +27,7 @@ type Store struct {
 // NewStore creates a new task store at the given path.
 func NewStore(path string) *Store {
 	if path == "" {
-		path = filepath.Join(".gocode", "tasks.json")
+		path = projdir.TasksJSON()
 	}
 	return &Store{path: path, next: 1}
 }

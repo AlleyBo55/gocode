@@ -3,7 +3,8 @@ package tui
 import (
 	"encoding/json"
 	"os"
-	"path/filepath"
+
+	"github.com/AlleyBo55/gocode/internal/projdir"
 )
 
 // Theme defines customizable TUI colors.
@@ -42,7 +43,7 @@ func DefaultKeybinds() KeybindConfig {
 // LoadTheme loads a theme from .gocode/theme.json or returns the named built-in.
 func LoadTheme(name string) Theme {
 	// Try loading from config file
-	cfgPath := filepath.Join(".gocode", "theme.json")
+	cfgPath := projdir.Theme()
 	if data, err := os.ReadFile(cfgPath); err == nil {
 		var t Theme
 		if err := json.Unmarshal(data, &t); err == nil {
@@ -87,7 +88,7 @@ func LoadTheme(name string) Theme {
 // LoadKeybinds loads key bindings from .gocode/keybinds.json or returns defaults.
 func LoadKeybinds() KeybindConfig {
 	kb := DefaultKeybinds()
-	cfgPath := filepath.Join(".gocode", "keybinds.json")
+	cfgPath := projdir.Keybinds()
 	if data, err := os.ReadFile(cfgPath); err == nil {
 		json.Unmarshal(data, &kb)
 	}

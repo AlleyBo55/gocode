@@ -47,6 +47,7 @@ import (
 	"github.com/AlleyBo55/gocode/internal/permissions"
 	"github.com/AlleyBo55/gocode/internal/plugins"
 	"github.com/AlleyBo55/gocode/internal/profiles"
+	"github.com/AlleyBo55/gocode/internal/projdir"
 	"github.com/AlleyBo55/gocode/internal/queryengine"
 	reapkg "github.com/AlleyBo55/gocode/internal/rea"
 	"github.com/AlleyBo55/gocode/internal/repl"
@@ -170,7 +171,7 @@ func wireAdvancedTools(toolImpl *toolimpl.Registry, hashlineEnabled bool) func()
 	tmux.RegisterTmuxTools(toolImpl, tmuxMgr)
 
 	// Phase 3: MCP client tools (only if user has a .gocode/mcp.json config)
-	mcpConfigPath := filepath.Join(".gocode", "mcp.json")
+	mcpConfigPath := projdir.MCPConfig()
 	if _, statErr := os.Stat(mcpConfigPath); statErr == nil {
 		mcpMgr, err := mcpclient.NewManager(mcpConfigPath)
 		if err != nil {
@@ -264,7 +265,7 @@ func main() {
 	rt := runtime.NewPortRuntime(cmdReg, toolReg, execReg, sessionStore)
 
 	// Run pending data/config migrations on startup
-	migrationRunner := migrations.NewRunner(filepath.Join(".gocode"))
+	migrationRunner := migrations.NewRunner(projdir.Dir)
 	if err := migrationRunner.Run(); err != nil {
 		log.Printf("[migrations] %v", err)
 	}
@@ -727,7 +728,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			toolImpl.Set("orchestrator_delegate_bg", &orchestratorToolAdapter{orch: orch, toolName: "orchestrator_delegate_bg"})
 
 			// Cron scheduler: create, load persisted schedules, register tool, start
-			cronDataDir := filepath.Join(".gocode")
+			cronDataDir := projdir.Dir
 			cronScheduler := cron.NewScheduler(func(task *cron.Task) {
 				log.Printf("[cron] fired: %s — %s", task.ID, task.Prompt)
 			})
@@ -796,7 +797,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			toolCb := &repl.TerminalToolCallback{Writer: os.Stdout}
 
 			// Load plugins and create hook runner
-			pm := plugins.NewPluginManager(filepath.Join(".gocode", "plugins"))
+			pm := plugins.NewPluginManager(projdir.Plugins())
 			loadedPlugins, pluginErrs := pm.LoadAll()
 			for _, e := range pluginErrs {
 				log.Printf("[plugins] %v", e)
@@ -805,7 +806,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 
 			// Wrap with ShellHookRunner if .gocode/hooks.json exists
 			var hooksRunner agent.HookRunner = hookRunner
-			hooksConfigPath := filepath.Join(".gocode", "hooks.json")
+			hooksConfigPath := projdir.HooksConfig()
 			if _, statErr := os.Stat(hooksConfigPath); statErr == nil {
 				shellRunner, shellErr := hooks.NewShellHookRunner(hooksConfigPath, hookRunner)
 				if shellErr != nil {
@@ -877,7 +878,7 @@ so. With nothing set up at all, it prints three ways to get started.`,
 			r.SetBuddy(buddy.RollCompanion(userID))
 
 			// Wire the persistent goal tracker for /goal support.
-			if gt, gtErr := goalpkg.NewTracker(filepath.Join(".gocode")); gtErr == nil {
+			if gt, gtErr := goalpkg.NewTracker(projdir.Dir); gtErr == nil {
 				r.SetGoalTracker(gt)
 			}
 
@@ -1073,7 +1074,7 @@ once per model. Pass --refresh to probe again.`,
 			ls, _ := sl.LoadAll()
 			fmt.Printf("  ✓ Skills: %d loaded\n", len(ls))
 			// Check plugins
-			pm := plugins.NewPluginManager(filepath.Join(".gocode", "plugins"))
+			pm := plugins.NewPluginManager(projdir.Plugins())
 			lp, _ := pm.LoadAll()
 			fmt.Printf("  ✓ Plugins: %d loaded\n", len(lp))
 			fmt.Println("Smoke test passed.")
@@ -1088,7 +1089,7 @@ once per model. Pass --refresh to probe again.`,
 			fmt.Println("Runtime hardening check...")
 			issues := 0
 			// Check file permissions on config dirs
-			for _, dir := range []string{".gocode", ".gocode/skills", ".gocode/plugins"} {
+			for _, dir := range projdir.InitDirs() {
 				if info, err := os.Stat(dir); err == nil {
 					perm := info.Mode().Perm()
 					if perm&0o077 != 0 {
@@ -1100,7 +1101,7 @@ once per model. Pass --refresh to probe again.`,
 				}
 			}
 			// Check auth key file
-			authPath := filepath.Join(".gocode", "auth_keys.json")
+			authPath := projdir.AuthKeys()
 			if info, err := os.Stat(authPath); err == nil {
 				perm := info.Mode().Perm()
 				if perm&0o077 != 0 {
@@ -1338,7 +1339,7 @@ once per model. Pass --refresh to probe again.`,
 			command, cmdArgs := inst.Command()
 			def := mcpclient.ServerDef{Name: "rea", Command: command, Args: cmdArgs, Framing: "ndjson"}
 
-			cfgPath := filepath.Join(".gocode", "mcp.json")
+			cfgPath := projdir.MCPConfig()
 			var cfg mcpclient.ClientConfig
 			if data, rerr := os.ReadFile(cfgPath); rerr == nil {
 				_ = json.Unmarshal(data, &cfg)
@@ -1351,7 +1352,7 @@ once per model. Pass --refresh to probe again.`,
 			}
 			cfg.Servers = append(kept, def)
 
-			if mkErr := os.MkdirAll(".gocode", 0o755); mkErr != nil {
+			if mkErr := os.MkdirAll(projdir.Dir, 0o755); mkErr != nil {
 				return mkErr
 			}
 			data, _ := json.MarshalIndent(cfg, "", "  ")
@@ -1409,7 +1410,7 @@ once per model. Pass --refresh to probe again.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			addr, _ := cmd.Flags().GetString("addr")
 			// Load auth keys for request validation
-			store := authkeys.NewStore(filepath.Join(".gocode", "auth_keys.json"))
+			store := authkeys.NewStore(projdir.AuthKeys())
 			store.Load()
 			var authOpts []func(string) bool
 			if len(store.List()) > 0 {
@@ -1549,8 +1550,8 @@ once per model. Pass --refresh to probe again.`,
 			fmt.Printf("Version:        %s\n", version)
 			fmt.Printf("Working dir:    %s\n", cwd)
 			fmt.Printf("Session dir:    %s\n", sessionStore.Dir)
-			fmt.Printf("Skills dir:     .gocode/skills/\n")
-			fmt.Printf("Plugins dir:    .gocode/plugins/\n")
+			fmt.Printf("Skills dir:     %s/\n", projdir.Skills())
+			fmt.Printf("Plugins dir:    %s/\n", projdir.Plugins())
 			fmt.Printf("Theme:          %s\n", tui.LoadTheme("").Name)
 			for _, name := range []string{"GOCODE.md", "CLAUDE.md"} {
 				if _, err := os.Stat(name); err == nil {
@@ -1566,7 +1567,7 @@ once per model. Pass --refresh to probe again.`,
 			sl := skills.NewSkillLoader("")
 			ls, _ := sl.LoadAll()
 			fmt.Printf("Skills:         %d loaded\n", len(ls))
-			pm := plugins.NewPluginManager(filepath.Join(".gocode", "plugins"))
+			pm := plugins.NewPluginManager(projdir.Plugins())
 			lp, _ := pm.LoadAll()
 			fmt.Printf("Plugins:        %d loaded\n", len(lp))
 			editor := editorcompat.DetectEditor()
@@ -1581,7 +1582,7 @@ once per model. Pass --refresh to probe again.`,
 		Use:   "list",
 		Short: "List installed plugins",
 		Run: func(cmd *cobra.Command, args []string) {
-			pm := plugins.NewPluginManager(filepath.Join(".gocode", "plugins"))
+			pm := plugins.NewPluginManager(projdir.Plugins())
 			loaded, errs := pm.LoadAll()
 			for _, e := range errs {
 				fmt.Fprintf(os.Stderr, "Warning: %v\n", e)
@@ -1608,7 +1609,7 @@ once per model. Pass --refresh to probe again.`,
 			if err := json.Unmarshal(data, &p); err != nil {
 				return fmt.Errorf("parsing plugin.json: %w", err)
 			}
-			pm := plugins.NewPluginManager(filepath.Join(".gocode", "plugins"))
+			pm := plugins.NewPluginManager(projdir.Plugins())
 			if err := pm.Install(p.Name, p); err != nil {
 				return err
 			}
@@ -1621,7 +1622,7 @@ once per model. Pass --refresh to probe again.`,
 		Short: "Uninstall a plugin",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			pm := plugins.NewPluginManager(filepath.Join(".gocode", "plugins"))
+			pm := plugins.NewPluginManager(projdir.Plugins())
 			if err := pm.Uninstall(args[0]); err != nil {
 				return err
 			}
@@ -1670,7 +1671,7 @@ once per model. Pass --refresh to probe again.`,
 		Use:   "auth",
 		Short: "Manage remote access auth keys",
 	}
-	authStorePath := filepath.Join(".gocode", "auth_keys.json")
+	authStorePath := projdir.AuthKeys()
 	authCmd.AddCommand(&cobra.Command{
 		Use:   "generate [name]",
 		Short: "Generate a new auth key",
