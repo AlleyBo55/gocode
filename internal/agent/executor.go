@@ -81,7 +81,7 @@ func NewStaticExecutor() *StaticExecutor {
 
 // Register adds a tool handler.
 func (e *StaticExecutor) Register(name string, handler func(map[string]interface{}) apitypes.ToolResult) *StaticExecutor {
-	e.handlers[name] = handler
+	e.handlers[strings.ToLower(name)] = handler
 	e.tools = append(e.tools, apitypes.ToolDef{Name: name})
 	return e
 }
