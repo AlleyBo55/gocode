@@ -167,15 +167,13 @@ func (t *BashTool) Execute(params map[string]interface{}) ToolResult {
 		return ToolResult{Success: false, Error: "missing required param: command"}
 	}
 
+	// Only a positive timeout replaces the default. A zero, negative or
+	// sub-millisecond value would expire the context before the command
+	// starts, so it falls back to the default like a hook timeout does.
 	timeoutMs := 30000
 	if v, ok := params["timeout_ms"]; ok {
-		switch tv := v.(type) {
-		case float64:
-			timeoutMs = int(tv)
-		case json.Number:
-			if n, err := tv.Int64(); err == nil {
-				timeoutMs = int(n)
-			}
+		if n, err := toInt(v); err == nil && n > 0 {
+			timeoutMs = n
 		}
 	}
 
