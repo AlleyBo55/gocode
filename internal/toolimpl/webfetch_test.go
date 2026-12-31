@@ -51,3 +51,26 @@ func TestWebFetchCapsBodyAt10KB(t *testing.T) {
 		t.Fatalf("got %d bytes, want the 10240-byte cap", len(res.Output))
 	}
 }
+
+// An HTTP error status is not a fetched page: a 404 or 500 body returned as
+// success reads to the model like the page it asked for. The status must be
+// reported as the failure it is, with the body kept for diagnosis.
+func TestWebFetchReportsHTTPErrorStatus(t *testing.T) {
+	for _, status := range []int{http.StatusNotFound, http.StatusInternalServerError} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(status)
+			fmt.Fprint(w, "error page body")
+		}))
+		res := (&WebFetchTool{}).Execute(map[string]interface{}{"url": srv.URL})
+		srv.Close()
+		if res.Success {
+			t.Fatalf("status %d: want failure, got success with output %q", status, res.Output)
+		}
+		if !strings.Contains(res.Error, fmt.Sprint(status)) {
+			t.Fatalf("status %d: error %q does not name the status", status, res.Error)
+		}
+		if !strings.Contains(res.Output, "error page body") {
+			t.Fatalf("status %d: output %q does not keep the body", status, res.Output)
+		}
+	}
+}
