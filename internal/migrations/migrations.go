@@ -154,6 +154,13 @@ func migrateRenameConfigPaths(baseDir string) error {
 		oldPath := filepath.Join(baseDir, old)
 		newPath := filepath.Join(baseDir, newName)
 		if _, err := os.Stat(oldPath); err == nil {
+			// Never clobber a file already at the new location: os.Rename
+			// replaces it, so a current settings file would be silently
+			// overwritten by the legacy one. Leave the legacy file in
+			// place instead; nothing is lost either way.
+			if _, err := os.Stat(newPath); err == nil {
+				continue
+			}
 			if err := os.MkdirAll(filepath.Dir(newPath), 0o755); err != nil {
 				return err
 			}
