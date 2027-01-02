@@ -76,30 +76,23 @@ func (h *HashReadTool) Execute(params map[string]interface{}) toolimpl.ToolResul
 	// The inner FileReadTool output is formatted as "N: content\n" per line.
 	// We need to strip the existing line numbers, then re-annotate with hashes.
 	rawLines := strings.Split(strings.TrimSuffix(result.Output, "\n"), "\n")
-	var contentLines []string
-	lineNumbers := make([]int, 0, len(rawLines))
 
+	// Re-annotate file lines with hashes using their original line numbers.
+	// Anything that is not an "N: content" line is not a file line — the
+	// paging footer on a capped read, the blank line before it, a PDF
+	// payload — so it passes through as-is instead of getting an invented
+	// line number and hash a later hash edit could point at.
+	var sb strings.Builder
 	for _, raw := range rawLines {
-		// Parse "N: content" format from FileReadTool
 		colonIdx := strings.Index(raw, ": ")
 		if colonIdx > 0 {
-			numStr := raw[:colonIdx]
-			if n, err := strconv.Atoi(numStr); err == nil {
-				lineNumbers = append(lineNumbers, n)
-				contentLines = append(contentLines, raw[colonIdx+2:])
+			if n, err := strconv.Atoi(raw[:colonIdx]); err == nil {
+				content := raw[colonIdx+2:]
+				sb.WriteString(fmt.Sprintf("%d#%s| %s\n", n, ContentHash(content), content))
 				continue
 			}
 		}
-		// Fallback: treat the whole line as content
-		lineNumbers = append(lineNumbers, len(contentLines)+1)
-		contentLines = append(contentLines, raw)
-	}
-
-	// Re-annotate with hashes using original line numbers
-	var sb strings.Builder
-	for i, content := range contentLines {
-		hash := ContentHash(content)
-		sb.WriteString(fmt.Sprintf("%d#%s| %s\n", lineNumbers[i], hash, content))
+		sb.WriteString(raw + "\n")
 	}
 
 	return toolimpl.ToolResult{Success: true, Output: sb.String()}
