@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -41,11 +42,18 @@ func (s *Store) Load() error {
 	return json.Unmarshal(data, &s.keys)
 }
 
-// Save writes keys to disk.
+// Save writes keys to disk, creating the parent directory first so the
+// first `auth generate` in a fresh directory works (Load already tolerates
+// the file not existing yet).
 func (s *Store) Save() error {
 	data, err := json.MarshalIndent(s.keys, "", "  ")
 	if err != nil {
 		return err
+	}
+	if dir := filepath.Dir(s.path); dir != "." {
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			return err
+		}
 	}
 	return os.WriteFile(s.path, data, 0600)
 }
