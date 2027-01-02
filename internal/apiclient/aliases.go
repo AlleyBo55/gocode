@@ -21,6 +21,7 @@ const (
 	ProviderDeepSeek
 	ProviderCodex
 	ProviderNovita
+	ProviderAIAPI
 )
 
 // modelAliases maps short names to full model identifiers.
@@ -98,6 +99,9 @@ var modelAliases = map[string]string{
 	"novita-qwen-coder":  "qwen/qwen-2.5-coder-32b-instruct",
 	"novita-mistral":     "mistralai/mistral-nemo",
 	"novita-gemma-4":     "google/gemma-4-31b-it",
+	// AI API (aiapi.network)
+	"aiapi-glm":   "glm-5.3-flash",
+	"aiapi-terra": "gpt-6.1-terra",
 }
 
 // proxyProviderConfigs maps proxy provider kinds to their OpenAI-compat configs.
@@ -115,6 +119,7 @@ var proxyProviderConfigs = map[ProviderKind]struct {
 	ProviderAzure:      {"Azure OpenAI", "AZURE_OPENAI_ENDPOINT", "", "AZURE_OPENAI_API_KEY"},
 	ProviderCodex:      {"Codex", "CODEX_BASE_URL", "https://api.openai.com/v1", ""},
 	ProviderNovita:     {"Novita AI", "NOVITA_BASE_URL", "https://api.novita.ai/v3/openai", "NOVITA_API_KEY"},
+	ProviderAIAPI:      {"AI API (aiapi.network)", "AIAPI_NETWORK_BASE_URL", "https://api.aiapi.network/v1", "AIAPI_NETWORK_API_KEY"},
 }
 
 // ResolveModelAlias maps short names to full model identifiers.
@@ -186,6 +191,10 @@ func DetectProviderKind(model string) ProviderKind {
 			return ProviderGroq
 		}
 	}
+	// AI API via explicit alias prefix; its model IDs have no prefix of their own.
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(model)), "aiapi-") && envNonEmpty("AIAPI_NETWORK_API_KEY") {
+		return ProviderAIAPI
+	}
 	// Novita via explicit alias prefix (e.g. "novita-llama") wins over OpenRouter.
 	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(model)), "novita-") && envNonEmpty("NOVITA_API_KEY") {
 		return ProviderNovita
@@ -242,6 +251,9 @@ func DetectProviderKind(model string) ProviderKind {
 	}
 	if envNonEmpty("NOVITA_API_KEY") {
 		return ProviderNovita
+	}
+	if envNonEmpty("AIAPI_NETWORK_API_KEY") {
+		return ProviderAIAPI
 	}
 	return ProviderAnthropic
 }

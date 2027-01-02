@@ -74,7 +74,7 @@ We loved what Claude Code did for terminal AI coding. We wanted something faster
 
 So gocode is an independent implementation in Go, inspired by the best ideas in terminal AI agents and written with its own architecture: the provider layer, the agent runtime, the tool executor, the orchestrator, the memory system, the planning engine.
 
-The result is a single binary of roughly 8 MB that starts in milliseconds, works with 200+ models across 11 providers, and ships with capabilities most agents do not attempt.
+The result is a single binary of roughly 8 MB that starts in milliseconds, works with 200+ models across 12 providers, and ships with capabilities most agents do not attempt.
 
 ---
 
@@ -173,7 +173,7 @@ A model with no defined workflow (Gemini, Llama, DeepSeek, and so on) gets no in
 
 ## Supported models
 
-Every model. Every provider. One binary. No lock-in. Four native providers, seven proxy services, local inference, 200+ models. Set one env var and go.
+Every model. Every provider. One binary. No lock-in. Four native providers, eight proxy services, local inference, 200+ models. Set one env var and go.
 
 Model names are current as of November 2026.
 
@@ -188,6 +188,7 @@ Model names are current as of November 2026.
 | **Groq** | GPT-OSS 120B and 20B at high throughput | `GROQ_API_KEY` |
 | **Together AI** | Kimi K3, GLM 5.3, DeepSeek V4 Pro, Qwen3.7 Max | `TOGETHER_API_KEY` |
 | **Novita AI** | Kimi K3.1 Pro, DeepSeek V4 Pro, GLM 5.3, MiniMax M3.1 Flash | `NOVITA_API_KEY` |
+| **AI API (aiapi.network)** | GLM 5.3 Flash, GPT-6.1 Terra and others | `AIAPI_NETWORK_API_KEY` |
 | **OpenRouter** | Hundreds of models, one API key | `OPENROUTER_API_KEY` |
 | **Azure OpenAI** | Enterprise GPT deployments | `AZURE_OPENAI_API_KEY` |
 | **Local (Ollama / LM Studio)** | Run any model on your machine, detected automatically | none (`OLLAMA_HOST` for a non-default address) |
@@ -204,7 +205,7 @@ gocode chat --goal coding               # auto-pick the best coding model you ha
 
 ### One key, every model
 
-Don't want to manage 11 keys? Set one OpenRouter key and reach every model from every provider.
+Don't want to manage 12 keys? Set one OpenRouter key and reach every model from every provider.
 
 ```bash
 export OPENROUTER_API_KEY=sk-or-your-key
@@ -476,7 +477,7 @@ gocode/
 | Guide | Description |
 |-------|-------------|
 | **[Agent Mode Guide](docs/agent-mode.md)** | Models, API keys, flags, slash commands, examples |
-| **[Supported Models](docs/supported-models.md)** | 200+ models across 11 providers |
+| **[Supported Models](docs/supported-models.md)** | 200+ models across 12 providers |
 | **[Advanced Features](docs/advanced-features.md)** | Multi-agent, fallback, planning, skills, LSP, AST-grep |
 | **[UX Features](docs/ux-features.md)** | Streaming, thinking blocks, slash commands, cost estimation |
 | **[MCP and IDE Guide](docs/mcp-ide-guide.md)** | Cursor, Kiro, VS Code, Antigravity, Claude Desktop |
@@ -495,7 +496,7 @@ gocode is inspired by Claude Code and implemented independently in Go, with a di
 | Startup time | ~300 ms | **~20 ms** |
 | Binary size | ~180 MB (node_modules) | **~8 MB** (single file) |
 | Runtime dependencies | Node.js 18+, npm | **None** |
-| LLM providers | Claude only | **200+ models, 11 providers** |
+| LLM providers | Claude only | **200+ models, 12 providers** |
 | Deployment | `npm install -g` | **Copy one file** |
 | Concurrency | Node.js async/await | **Goroutines and channels** |
 | MCP support | Yes (client and server) | **Yes (client and server)** |
@@ -522,7 +523,7 @@ gocode is inspired by Claude Code and implemented independently in Go, with a di
 | Swarm coordination | Yes | **Yes (named agents, inbox per turn)** |
 | PDF handling | Yes | **Yes (50 MB limit, pure Go)** |
 | Output styles | Yes | **Yes (4 built-in plus custom)** |
-| Multi-model support | No (Claude only) | **Yes (200+ models, 11 providers)** |
+| Multi-model support | No (Claude only) | **Yes (200+ models, 12 providers)** |
 | Category-based routing | No | **Yes (deep, quick, visual, ultrabrain)** |
 | Hash-anchored file I/O | No | **Yes (CRC32 line hashes)** |
 | AST-grep integration | No | **Yes (structural code search)** |

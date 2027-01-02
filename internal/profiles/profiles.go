@@ -81,6 +81,9 @@ func AutoDetect(goal string) Profile {
 	case envSet("NOVITA_API_KEY"):
 		p.Provider = "novita"
 		p.Model = "meta-llama/llama-3.3-70b-instruct"
+	case envSet("AIAPI_NETWORK_API_KEY"):
+		p.Provider = "aiapi-network"
+		p.Model = "aiapi-glm"
 	case envSet("OPENAI_BASE_URL"):
 		p.Provider = "local"
 		p.Model = "llama3.3:70b"

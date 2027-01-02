@@ -123,6 +123,38 @@ func TestDetectProviderKindFallsBackToCredentialsInPriorityOrder(t *testing.T) {
 	}
 }
 
+func TestResolveProviderAIAPIAliasUsesItsOwnKey(t *testing.T) {
+	clearProviderEnv(t)
+	t.Setenv("AIAPI_NETWORK_API_KEY", "")
+	t.Setenv("AIAPI_NETWORK_BASE_URL", "")
+	t.Setenv("OPENAI_API_KEY", "openai-key")
+	t.Setenv("OPENROUTER_API_KEY", "openrouter-key")
+	if got := DetectProviderKind("aiapi-glm"); got == ProviderAIAPI {
+		t.Error("the alias must not select AI API without its key")
+	}
+
+	t.Setenv("AIAPI_NETWORK_API_KEY", "own-key")
+	for alias, want := range map[string]string{"aiapi-glm": "glm-5.3-flash", "aiapi-terra": "gpt-6.1-terra"} {
+		p, model, err := ResolveProvider(alias, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		compat, ok := p.(*OpenAiCompatProvider)
+		if !ok {
+			t.Fatalf("%s: got %T", alias, p)
+		}
+		if model != want || compat.BaseURL != "https://api.aiapi.network/v1" {
+			t.Errorf("%s: model %q at %q", alias, model, compat.BaseURL)
+		}
+		if compat.Auth.ApiKey != "own-key" && compat.Auth.BearerToken != "own-key" {
+			t.Errorf("%s: another provider's key was used: %+v", alias, compat.Auth)
+		}
+	}
+	if got := DetectProviderKind("gpt-6.1-terra"); got != ProviderOpenAi {
+		t.Errorf("a plain model ID moved to %v", got)
+	}
+}
+
 func TestDetectProviderKindCustomBaseURLOverridesModelName(t *testing.T) {
 	clearProviderEnv(t)
 	t.Setenv("OPENAI_BASE_URL", "http://localhost:11434/v1")
