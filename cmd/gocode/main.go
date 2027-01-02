@@ -998,7 +998,7 @@ once per model. Pass --refresh to probe again.`,
 			}
 			for _, env := range []string{"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY",
 				"OPENROUTER_API_KEY", "TOGETHER_API_KEY", "GROQ_API_KEY", "DEEPSEEK_API_KEY", "MISTRAL_API_KEY",
-				"NOVITA_API_KEY", "AZURE_OPENAI_API_KEY"} {
+				"NOVITA_API_KEY", "AIAPI_NETWORK_API_KEY", "AZURE_OPENAI_API_KEY"} {
 				if os.Getenv(env) != "" {
 					fmt.Printf("  ✓ %s: set\n", env)
 				} else {

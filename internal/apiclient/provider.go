@@ -23,7 +23,7 @@ type Provider interface {
 }
 
 // ResolveProvider selects a Provider based on model name and available credentials.
-// Supports 4 native providers + 7 proxy services via OpenAI-compatible shim.
+// Supports 4 native providers + 8 proxy services via OpenAI-compatible shim.
 func ResolveProvider(model string, apiKeyFlag string) (Provider, string, error) {
 	resolvedModel := ResolveModelAlias(model)
 
@@ -59,7 +59,8 @@ func ResolveProvider(model string, apiKeyFlag string) (Provider, string, error) 
 		}
 	}
 
-	kind := DetectProviderKind(resolvedModel)
+	// The name as typed: aliases such as "novita-llama" name their provider.
+	kind := DetectProviderKind(model)
 
 	// Codex backend: load auth from ~/.codex/auth.json
 	if kind == ProviderCodex {

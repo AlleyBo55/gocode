@@ -1,6 +1,6 @@
 # Supported Models — The Complete List
 
-gocode speaks to 200+ models across 11 providers. Four native. Seven via the OpenAI-compatible shim. Plus any local model you can run.
+gocode speaks to 200+ models across 12 providers. Four native. Eight via the OpenAI-compatible shim. Plus any local model you can run.
 
 Set one env var. Pick a model. Go.
 
@@ -155,6 +155,24 @@ gocode chat --model qwen/qwen-2.5-72b-instruct
 
 Override the endpoint with `NOVITA_BASE_URL` if needed (default `https://api.novita.ai/v3/openai`).
 
+### AI API (aiapi.network)
+
+OpenAI-compatible gateway with models from several labs. Create a key at [aiapi.network/keys](https://aiapi.network/keys).
+
+| Model | Alias | Full ID |
+|-------|-------|---------|
+| GLM 5.3 Flash | `aiapi-glm` | `glm-5.3-flash` |
+| GPT-6.1 Terra | `aiapi-terra` | `gpt-6.1-terra` |
+
+```bash
+export AIAPI_NETWORK_API_KEY=...
+gocode chat --model aiapi-glm
+```
+
+Model IDs here have no vendor prefix, so use an alias when other provider keys are set.
+
+Override the endpoint with `AIAPI_NETWORK_BASE_URL` if needed (default `https://api.aiapi.network/v1`).
+
 ### OpenRouter (200+ Models)
 
 OpenRouter gives you access to every model from every provider through a single API key. Pass any model ID from [openrouter.ai/models](https://openrouter.ai/models).
@@ -280,6 +298,7 @@ gocode chat --goal balanced   # picks a balanced option
 | `GROQ_API_KEY` | Groq | For Groq-hosted models |
 | `TOGETHER_API_KEY` | Together AI | For Together-hosted models |
 | `NOVITA_API_KEY` | Novita AI | For Novita-hosted models |
+| `AIAPI_NETWORK_API_KEY` | AI API (aiapi.network) | For the `aiapi-` aliases |
 | `OPENROUTER_API_KEY` | OpenRouter | For any OpenRouter model |
 | `AZURE_OPENAI_API_KEY` | Azure OpenAI | For Azure deployments |
 | `AZURE_OPENAI_ENDPOINT` | Azure OpenAI | Azure resource URL |
