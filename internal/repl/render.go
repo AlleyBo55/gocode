@@ -100,11 +100,17 @@ func RenderMarkdown(text string) string {
 			continue
 		}
 
-		// Numbered lists
-		if len(trimmed) > 2 && trimmed[0] >= '0' && trimmed[0] <= '9' && strings.Contains(trimmed[:4], ". ") {
-			idx := strings.Index(trimmed, ". ")
-			num := trimmed[:idx]
-			content := trimmed[idx+2:]
+		// Numbered lists: one or more digits, then ". ", then content.
+		// Parsing the digit run (instead of probing a fixed 4-byte prefix)
+		// keeps short digit lines like "1.5" from panicking and lets
+		// three-digit items like "123. ship it" render as list items.
+		numEnd := 0
+		for numEnd < len(trimmed) && trimmed[numEnd] >= '0' && trimmed[numEnd] <= '9' {
+			numEnd++
+		}
+		if numEnd > 0 && numEnd+2 < len(trimmed) && trimmed[numEnd] == '.' && trimmed[numEnd+1] == ' ' {
+			num := trimmed[:numEnd]
+			content := trimmed[numEnd+2:]
 			indent := len(line) - len(strings.TrimLeft(line, " "))
 			out.WriteString(strings.Repeat(" ", indent))
 			out.WriteString(fmt.Sprintf("  %s%s.%s %s\n", cBlue, num, ansiReset, renderInline(content)))
